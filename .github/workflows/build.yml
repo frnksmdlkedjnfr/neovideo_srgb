@@ -3,13 +3,27 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: Publish v1.0.0 after all checks pass
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      publish_release:
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
   windows:
     runs-on: windows-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
@@ -32,3 +46,10 @@ jobs:
         with:
           name: unit-test-results
           path: tests/TestResults/*.trx
+      - name: Publish release after Windows checks
+        if: ${{ inputs.publish_release }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $releaseAssets = Get-ChildItem dist -File | ForEach-Object { $_.FullName }
+          gh release create v1.0.0 $releaseAssets --target $env:GITHUB_SHA --title "yesvideo_srgb v1.0.0" --notes-file docs/RELEASE_NOTES.md

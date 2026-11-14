@@ -27,7 +27,12 @@ with zipfile.ZipFile(archive, 'w', zipfile.ZIP_DEFLATED) as z:
         'commit': commit, 'upstream': 'guzenco/msovideo_srgb',
         'upstreamCommit': '9e0c9650bba1f7a5f5265c54afaa0b5115058652',
         'platform': 'Windows x64', 'runtime': '.NET Framework 4.8'}, indent=2))
-checksum = hashlib.sha256(archive.read_bytes()).hexdigest()
-(dist / 'SHA256SUMS.txt').write_text(f'{checksum}  {archive.name}\n', encoding='utf-8')
+source = dist / 'yesvideo_srgb-1.0.0-source.zip'
+subprocess.run(['git', 'archive', '--format=zip', '--output=' + str(source), 'HEAD'], cwd=root, check=True)
+bundle = dist / 'yesvideo_srgb-1.0.0.bundle'
+subprocess.run(['git', 'bundle', 'create', str(bundle), '--all'], cwd=root, check=True)
+checksums = ''.join(hashlib.sha256(p.read_bytes()).hexdigest() + '  ' + p.name + '\n'
+                    for p in [archive, source, bundle])
+(dist / 'SHA256SUMS.txt').write_text(checksums, encoding='utf-8')
 print(archive)
-print(checksum)
+print(checksums)
