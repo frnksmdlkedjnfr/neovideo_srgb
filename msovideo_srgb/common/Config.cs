@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -73,6 +73,11 @@ namespace msovideo_srgb
             }
         }
 
+        public static string Theme
+        {
+            get => (string)config.Attribute("theme") ?? "auto";
+            set => config.SetAttributeValue("theme", value);
+        }
         public static string Language
         {
             get => (string)config.Attribute("language") ?? "auto";

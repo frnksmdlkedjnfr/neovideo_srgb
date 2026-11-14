@@ -13,7 +13,7 @@ exe = output / 'yesvideo_srgb.exe'
 if not exe.is_file():
     raise SystemExit('Build Release first.')
 commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip()
-archive = dist / 'yesvideo_srgb-1.0.2-win64.zip'
+archive = dist / 'yesvideo_srgb-1.0.3-win64.zip'
 with zipfile.ZipFile(archive, 'w', zipfile.ZIP_DEFLATED) as z:
     for p in sorted(output.glob('*')):
         if p.suffix in ('.exe', '.dll') or p.name == 'yesvideo_srgb.exe.config':
@@ -23,13 +23,13 @@ with zipfile.ZipFile(archive, 'w', zipfile.ZIP_DEFLATED) as z:
     report = root / 'tests/TestResults/unit-tests.trx'
     if report.is_file():
         z.write(report, 'validation/unit-tests.trx')
-    z.writestr('build-info.json', json.dumps({'name': 'yesvideo_srgb', 'version': '1.0.2',
+    z.writestr('build-info.json', json.dumps({'name': 'yesvideo_srgb', 'version': '1.0.3',
         'commit': commit, 'upstream': 'guzenco/msovideo_srgb',
         'upstreamCommit': '9e0c9650bba1f7a5f5265c54afaa0b5115058652',
         'platform': 'Windows x64', 'runtime': '.NET Framework 4.8'}, indent=2))
-source = dist / 'yesvideo_srgb-1.0.2-source.zip'
+source = dist / 'yesvideo_srgb-1.0.3-source.zip'
 subprocess.run(['git', 'archive', '--format=zip', '--output=' + str(source), 'HEAD'], cwd=root, check=True)
-bundle = dist / 'yesvideo_srgb-1.0.2.bundle'
+bundle = dist / 'yesvideo_srgb-1.0.3.bundle'
 subprocess.run(['git', 'bundle', 'create', str(bundle), '--all'], cwd=root, check=True)
 checksums = ''.join(hashlib.sha256(p.read_bytes()).hexdigest() + '  ' + p.name + '\n'
                     for p in [archive, source, bundle])

@@ -4,9 +4,13 @@
 
 ## 运行
 
-将 `yesvideo_srgb-1.0.2-win64.zip` 解压到当前用户可写的目录，运行 `yesvideo_srgb.exe`。需要 Windows 10 2004 或以上、x64、.NET Framework 4.8；GPU/MHC2 要求见[上游说明](docs/UPSTREAM_README.md)。程序关闭按钮与最小化按钮均收起到系统托盘；双击托盘图标或选择“显示”恢复，选择“退出”结束程序。
+将 `yesvideo_srgb-1.0.3-win64.zip` 解压到当前用户可写的目录，运行 `yesvideo_srgb.exe`。需要 Windows 10 2004 或以上、x64、.NET Framework 4.8；GPU/MHC2 要求见[上游说明](docs/UPSTREAM_README.md)。程序关闭按钮与最小化按钮均收起到系统托盘；双击托盘图标或选择“显示”恢复，选择“退出”结束程序。
 
 主窗口右下角可选择 English、简体中文、繁體中文或跟随系统语言，选择会保存。现有 `config.xml` 可以沿用。显示器硬件值与 Windows HDR 文件选择保存在独立的 `hardware.xml` 中，按显示器设备路径区分，不跟随共用预设。
+
+## 夜间模式
+
+主窗口右下角提供跟随系统、浅色和夜间模式，立即更新已打开的应用窗口并保存选择。跟随系统模式会响应 Windows 应用主题变化；高对比度开启时优先采用系统可访问性配色。主界面、高级页面、表格、输入框、下拉选单和应用内提示窗口支持深色；文件选择框和托盘菜单由 Windows 绘制，标题栏深色效果取决于 Windows 版本支持。此设置只改变程序界面，不修改显示器亮度、色温、HDR 或 VCP 值。
 
 ## HDR / SDR 切换
 
@@ -49,6 +53,6 @@ dotnet build tests/WindowsSmoke/WindowsSmoke.csproj -c Release
 tests/WindowsSmoke/bin/Release/net48/WindowsSmoke.exe
 ```
 
-CI 在 Windows 上执行单元测试、WPF 窗口冒烟检查、编译与打包。手动运行 `Publish release` 工作流会在所有检查通过后发布 v1.0.2。详见[测试记录](docs/VALIDATION.md)、[已知问题处理](docs/KNOWN_ISSUES.md)和[发布说明](docs/RELEASE_NOTES.md)。
+CI 在 Windows 上执行单元测试、WPF 窗口冒烟检查、编译与打包。手动运行 `Publish release` 工作流会在所有检查通过后发布 v1.0.3。详见[测试记录](docs/VALIDATION.md)、[已知问题处理](docs/KNOWN_ISSUES.md)和[发布说明](docs/RELEASE_NOTES.md)。
 
 原有 `-force`、`-minimize`、`-autoclose`、`-preset=<id>` 参数继续支持。

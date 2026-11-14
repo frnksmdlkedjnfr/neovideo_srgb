@@ -113,9 +113,18 @@ internal static class Program
             Config.LoadMonitorData(monitor);
             var mainGrid = (DataGrid)main.FindName("MonitorsGrid");
             mainGrid.ItemsSource = new[] { monitor };
+            foreach (string theme in new[] { "light", "dark" })
             foreach (string language in new[] { "en", "zh-Hans", "zh-Hant" })
             {
-                Console.WriteLine("Checking UI and DDC interactions: " + language);
+                Console.WriteLine("Checking UI and DDC interactions: " + language + " / " + theme);
+                ((MainViewModel)main.DataContext).Theme = theme; Pump();
+                Require(Config.Theme == theme, "Theme preference must be saved.");
+                var themeSelector = (ComboBox)main.FindName("ThemeSelector");
+                themeSelector.IsDropDownOpen = true; Pump();
+                Require(themeSelector.Items.Count == 3, "Theme choices must remain available.");
+                themeSelector.IsDropDownOpen = false; Pump();
+                Require(ThemeManager.IsDark == (theme == "dark"), "Explicit theme must apply.");
+                Require(main.Background == (Brush)app.Resources["ThemeWindow"], "Window background must update live.");
                 L.SetLanguage(language); main.UpdateLayout(); Pump();
                 Header(mainGrid, 1, "Name"); Header(mainGrid, 2, "Mode"); Header(mainGrid, 3, "Status");
                 var entrance = Descendants<Button>(mainGrid).Single(b => b.Name == "AdvancedButton");
@@ -155,7 +164,7 @@ internal static class Program
                 Invoke((Button)advanced.FindName("RefreshVcpButton"));
                 WaitUntil(() => !hardware.IsBusy && !rows[0].IsReady);
                 Require(!check.IsEnabled && !rows[0].CanToggleGuard, "Non-ready Guard must be disabled.");
-                var popup = DismissGuardMessage(L.Get("Guard"), language);
+                var popup = DismissGuardMessage(L.Get("Guard"), language + "-" + theme);
                 check.SetCurrentValue(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty, true);
                 WaitUntil(() => popup.IsCompleted);
                 Require(popup.Result != null && popup.Result.Contains(L.Get(VcpSetting.GuardNotReadyKey)), "A forced non-ready guard must show translated recovery instructions.");
@@ -171,8 +180,8 @@ internal static class Program
                 device.Available = true;
                 Invoke((Button)advanced.FindName("RefreshVcpButton"));
                 WaitUntil(() => !hardware.IsBusy && rows[0].HasReading);
-                Screenshot(advanced, "advanced-" + language);
-                Screenshot(main, "main-" + language);
+                Screenshot(advanced, "advanced-" + language + "-" + theme);
+                Screenshot(main, "main-" + language + "-" + theme);
                 var vm = (AdvancedViewModel)advanced.DataContext;
                 vm.TargetWhite = 4; vm.WhiteWarm = 20; vm.WhiteTint = -15; Pump();
                 Require(Math.Abs(vm.WhiteWarm - 20) < 1e-8 && Math.Abs(vm.WhiteTint + 15) < 1e-8, "White point binding failed.");
@@ -181,6 +190,7 @@ internal static class Program
                 var message = new MessageWindow { Message = "Smoke test" }; message.Show(); message.UpdateLayout(); message.Close();
                 var presets = new PresetSettingsWindow(new Preset(0, "Test")); presets.Show(); presets.UpdateLayout(); presets.Close();
             }
+            ((MainViewModel)main.DataContext).Theme = "auto"; Pump();
             var rule = new RangeRule { Min = 0, Max = 1 };
             Require(rule.Validate("0.3290", CultureInfo.InvariantCulture).IsValid && !rule.Validate("NaN", CultureInfo.InvariantCulture).IsValid, "Coordinate validation regression.");
             main.Close();

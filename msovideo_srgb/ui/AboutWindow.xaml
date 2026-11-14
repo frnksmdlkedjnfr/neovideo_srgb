@@ -1,4 +1,4 @@
-﻿<Window x:Class="msovideo_srgb.AboutWindow"
+<Window x:Class="msovideo_srgb.AboutWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:msovideo_srgb"
@@ -20,6 +20,6 @@
             Source code and releases hosted at <LineBreak />
             <Hyperlink RequestNavigate="OnRequestNavigate" NavigateUri="https://github.com/frnksmdlkedjnfr/yesvideo_srgb">https://github.com/frnksmdlkedjnfr/yesvideo_srgb</Hyperlink>
         </TextBlock>
-        <TextBlock FontSize="8" HorizontalAlignment="Center" TextAlignment="Center" Foreground="#80000000" Text="{Binding Commit, StringFormat='({0})'}"/>
+        <TextBlock FontSize="8" HorizontalAlignment="Center" TextAlignment="Center" Foreground="{DynamicResource ThemeMuted}" Text="{Binding Commit, StringFormat='({0})'}"/>
     </StackPanel>
 </Window>

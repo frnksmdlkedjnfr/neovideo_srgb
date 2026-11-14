@@ -15,12 +15,12 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="MenuItem">
-                        <Border x:Name="MenuItemBorder" Background="WhiteSmoke">
+                        <Border x:Name="MenuItemBorder" Background="{DynamicResource ThemeSurface}">
                             <ContentPresenter ContentSource="Header" Margin="4,2"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsHighlighted" Value="True">
-                                <Setter TargetName="MenuItemBorder" Property="Background" Value="#FFC3E0EE"/>
+                                <Setter TargetName="MenuItemBorder" Property="Background" Value="{DynamicResource ThemeHover}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -31,12 +31,19 @@
     </Window.Resources>
     <DockPanel Margin="6,0,6,6">
         <StackPanel DockPanel.Dock="Bottom">
+        <WrapPanel HorizontalAlignment="Right">
+        <ComboBox x:Name="ThemeSelector" SelectedValue="{Binding Theme}" SelectedValuePath="Tag" Margin="0,6,6,6" MinWidth="110">
+            <ComboBoxItem Tag="auto" Content="{local:Loc Key='System theme'}"/>
+            <ComboBoxItem Tag="light" Content="{local:Loc Key='Light theme'}"/>
+            <ComboBoxItem Tag="dark" Content="{local:Loc Key='Dark theme'}"/>
+        </ComboBox>
         <ComboBox SelectedValue="{Binding Language}" SelectedValuePath="Tag" HorizontalAlignment="Right" Margin="0,6,0,6" MinWidth="120">
             <ComboBoxItem Tag="auto" Content="{local:Loc Key='System language'}" />
             <ComboBoxItem Tag="en">English</ComboBoxItem>
             <ComboBoxItem Tag="zh-Hans">简体中文</ComboBoxItem>
             <ComboBoxItem Tag="zh-Hant">繁體中文</ComboBoxItem>
         </ComboBox>
+        </WrapPanel>
         <Grid>
             <Button DockPanel.Dock="Bottom" Content="{local:Loc Key='About'}" Width="75" HorizontalAlignment="Left"
                     Click="AboutButton_Click" />
@@ -68,7 +75,7 @@
                 <DataGridTextColumn Header="{local:Loc Key='Name'}" Width="*" Binding="{Binding Name}" IsReadOnly="True" />
                 <DataGridTextColumn Header="{local:Loc Key='Mode'}" Width="65" Binding="{Binding Mode}" IsReadOnly="True">
                     <DataGridTextColumn.HeaderStyle>
-                        <Style TargetType="DataGridColumnHeader">
+                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
                             <Setter Property="HorizontalContentAlignment" Value="Center"/>
                         </Style>
                     </DataGridTextColumn.HeaderStyle>
@@ -82,7 +89,7 @@
                 <DataGridTextColumn Header="{local:Loc Key='Status'}" Width="150" Binding="{Binding Status}" IsReadOnly="True" />
                 <DataGridTextColumn Header="{local:Loc Key='Applicator'}" Width="65" Binding="{Binding ActiveApplicator.Name}" IsReadOnly="True">
                     <DataGridTextColumn.HeaderStyle>
-                        <Style TargetType="DataGridColumnHeader">
+                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
                             <Setter Property="HorizontalContentAlignment" Value="Center"/>
                         </Style>
                     </DataGridTextColumn.HeaderStyle>
@@ -95,7 +102,7 @@
                 </DataGridTextColumn>
                 <DataGridTemplateColumn Header="{local:Loc Key='Settings'}">
                     <DataGridTemplateColumn.HeaderStyle>
-                        <Style TargetType="DataGridColumnHeader">
+                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
                             <Setter Property="HorizontalContentAlignment" Value="Center"/>
                         </Style>
                     </DataGridTemplateColumn.HeaderStyle>
@@ -130,9 +137,9 @@
         </DataGrid>
         <ComboBox ItemsSource="{Binding Presets}" SelectedItem="{Binding ActivePreset, Mode=TwoWay}" VerticalAlignment="Bottom" HorizontalContentAlignment="Stretch" Padding="5,3,-12.3,3" SelectionChanged="ComboBox_SelectionChanged">
             <ComboBox.ItemContainerStyle>
-                <Style TargetType="ComboBoxItem"> 
+                <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
                     <Setter Property="BorderThickness" Value="0,0.25,0,0"/>
-                    <Setter Property="BorderBrush" Value="LightGray"/>
+                    <Setter Property="BorderBrush" Value="{DynamicResource ThemeBorder}"/>
                     <Setter Property="ContextMenu">
                         <Setter.Value>
                             <ContextMenu>

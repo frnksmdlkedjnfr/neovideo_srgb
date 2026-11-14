@@ -42,6 +42,7 @@ namespace msovideo_srgb
 
             Config.SafeLoad();
             L.SetLanguage(Config.Language);
+            ThemeManager.SetTheme(Config.Theme);
             GlobalEventsObserver.Init();
 
             UpdatePresets();
@@ -126,6 +127,11 @@ namespace msovideo_srgb
             }
         }
 
+        public string Theme
+        {
+            get => Config.Theme;
+            set { Config.Theme = value; Config.SafeSave(); ThemeManager.SetTheme(value); OnPropertyChanged(nameof(Theme)); }
+        }
         public string Language
         {
             get => Config.Language;

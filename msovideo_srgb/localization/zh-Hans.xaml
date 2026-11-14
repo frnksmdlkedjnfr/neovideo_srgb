@@ -147,4 +147,7 @@
   <sys:String x:Key="This control is not ready. Try Auto-detect / Read several times, or enter a valid value manually before enabling Guard.">该控制项尚未就绪。可以多次点击“自动匹配 / 读取”，或手动填写有效数值后，再启用守护。</sys:String>
   <sys:String x:Key="Disable Guard before editing this control">请先取消守护，再修改此控制项</sys:String>
   <sys:String x:Key="Ready (manual value)">就绪（手动值）</sys:String>
+  <sys:String x:Key="System theme">跟随系统主题</sys:String>
+  <sys:String x:Key="Light theme">浅色模式</sys:String>
+  <sys:String x:Key="Dark theme">夜间模式</sys:String>
 </ResourceDictionary>

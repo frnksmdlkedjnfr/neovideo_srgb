@@ -147,4 +147,7 @@
   <sys:String x:Key="This control is not ready. Try Auto-detect / Read several times, or enter a valid value manually before enabling Guard.">This control is not ready. Try Auto-detect / Read several times, or enter a valid value manually before enabling Guard.</sys:String>
   <sys:String x:Key="Disable Guard before editing this control">Disable Guard before editing this control</sys:String>
   <sys:String x:Key="Ready (manual value)">Ready (manual value)</sys:String>
+  <sys:String x:Key="System theme">System theme</sys:String>
+  <sys:String x:Key="Light theme">Light theme</sys:String>
+  <sys:String x:Key="Dark theme">Dark theme</sys:String>
 </ResourceDictionary>
