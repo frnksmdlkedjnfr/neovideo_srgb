@@ -32,6 +32,7 @@ namespace msovideo_srgb
             Display = display;
 
             Edid = Display.GetEDID();
+            WindowsHdrProfile = HardwareStore.HdrProfile(display.DevicePath);
 
             Applicators = ApplicatorFactories.Select(init => init(Display)).Where(a => a != null).ToArray();
 
@@ -47,8 +48,65 @@ namespace msovideo_srgb
         public string ICCProfileNameSDR { get; }
         public List<Exception> Exceptions { get; }
 
+        public string WindowsHdrProfile { get; set; }
+        public string HdrStatus { get; private set; }
+        public string HardwareStatus { get; private set; }
+        public string Status => string.Join("; ", new[] { HdrStatus, HardwareStatus }.Where(s => !string.IsNullOrWhiteSpace(s)));
+        public void SetHardwareStatus(string message)
+        {
+            Application.Current.Dispatcher.Invoke(() => { if (retired) return; HardwareStatus = message; OnPropertyChanged(nameof(Status)); });
+        }
+        private volatile bool retired;
+        public void Retire() { retired = true; ActionScheduler.Clear(Path); }
+        private void SetHdrStatus(string message)
+        {
+            Application.Current.Dispatcher.Invoke(() => { HdrStatus = message; OnPropertyChanged(nameof(HdrStatus)); OnPropertyChanged(nameof(Status)); });
+        }
+        private void SuspendForHdr()
+        {
+            ActionScheduler.Clear(Path);
+            ActionScheduler.Add(Path, () =>
+            {
+                if (retired) return;
+                var live = DisplayConfigManager.GetDisplays().FirstOrDefault(d => string.Equals(d.DevicePath, Path, StringComparison.OrdinalIgnoreCase));
+                if (live == null || !live.HdrActive) return;
+                if (!live.IsSourceUnique) { SetHdrStatus(L.Get("Duplicate desktop mode – cannot clamp")); return; }
+                var failures = new List<string>();
+                foreach (var applicator in Applicators)
+                {
+                    try { applicator.UnapplySDR(); if (applicator.SupportHDR) applicator.UnapplyHDR(); }
+                    catch (Exception e) { failures.Add(applicator.Name + ": " + e.Message); System.Diagnostics.Trace.WriteLine(e); }
+                }
+                try
+                {
+                    var expected = WindowsHdrProfile;
+                    if (!string.IsNullOrWhiteSpace(expected))
+                    {
+                        var actual = DisplayColorProfileManager.GetProfile(Display, true);
+                        string installedFile = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "spool", "drivers", "color", System.IO.Path.GetFileName(actual ?? ""));
+                        if (!HdrProfilePolicy.Matches(expected, actual) || !HdrProfilePolicy.SameContents(expected, installedFile))
+                        {
+                            DisplayColorProfileManager.InstallProfile(expected);
+                            DisplayColorProfileManager.SetDisplayUserScope(Display, DisplayColorProfileManager.WcsProfileManagementScope.CurrentUser);
+                            DisplayColorProfileManager.ApplyProfile(Display, System.IO.Path.GetFileName(expected), true, false);
+                        }
+                    }
+                    string active = DisplayColorProfileManager.GetProfile(Display, true);
+                    string file = System.IO.Path.IsPathRooted(active ?? "") ? active : System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "spool", "drivers", "color", active ?? "");
+                    bool exists = !string.IsNullOrWhiteSpace(active) && System.IO.File.Exists(file);
+                    string status = !exists ? L.Get("No Windows HDR profile found") :
+                        string.IsNullOrWhiteSpace(expected) ? L.Get("Active HDR profile; select the expected profile to verify") + ": " + active :
+                        HdrProfilePolicy.Matches(expected, active) && HdrProfilePolicy.SameContents(expected, file) ? L.Get("Windows HDR profile verified") + ": " + active : L.Get("Windows HDR profile mismatch") + ": " + active;
+                    if (failures.Count > 0) status += "\n" + L.Get("Clamp suspension needs attention") + ": " + string.Join("; ", failures);
+                    SetHdrStatus(status);
+                }
+                catch (Exception e) { SetHdrStatus(L.Get("HDR profile verification failed") + ": " + e.Message); }
+            });
+        }
         private void UpdateClamp(bool doClamp)
         {
+            if (retired) return;
+            if (HdrActive) { SuspendForHdr(); return; }
             ActionScheduler.Clear(Path);
             ActionScheduler.SetPriority(Path, -Number);
 
@@ -185,12 +243,14 @@ namespace msovideo_srgb
 
                 if (calibration != null)
                 {
-                    ActionScheduler.Add(Path, () => ActiveApplicator.ApplySDR(calibration, reportSettings), HandleClampException);
+                    bool usedFallback = false;
+                    ActionScheduler.Add(Path, () => usedFallback = ApplySdrIfCurrent(calibration, reportSettings), HandleClampException);
 
                     if (!ActiveApplicator.HandleProfile && (!ActiveApplicator.ProfileOptional || CreateProfile))
                     {
                         ActionScheduler.Add(Path, () =>
                         {
+                            if (retired || usedFallback) return;
                             ColorProfileFactory.CreateProfile(ICCProfileNameSDR, calibration, reportSettings);
                             DisplayColorProfileManager.ApplyProfile(Display, ICCProfileNameSDR, hdr: false, force: false);
                         }, HandleNonCriticalException);
@@ -198,64 +258,42 @@ namespace msovideo_srgb
                 }
             }
 
-            if (CanClampHDR)
-            {
-                Calibration calibration = null;
-                ReportSettings reportSettings = new ReportSettings();
-
-                if (Edid != null)
-                {
-                    reportSettings.ManufacturerId = Edid.ManufacturerId;
-                    reportSettings.ProductCodeId = Edid.ProductCodeId;
-                }
-
-                reportSettings.IncludeMHC2 = true;
-                reportSettings.CurvesResolution = ActiveApplicator.SupportCurveResolution ? CurveResolution : 256;
-                reportSettings.CurveOverride = new SrgbEOTF();
-                reportSettings.PeakLuminanceOverride = OverrideMetadataHDR ? (double?)PeakLuminanceHDR : null;
-                reportSettings.MaxFullFrameLuminanceOverride = OverrideMetadataHDR ? (double?)MaxFullFrameLuminanceHDR : null;
-                reportSettings.MinLuminanceOverride = OverrideMetadataHDR ? (double?)MinLuminanceHDR : null;
-
-                if (UseIccHDR)
-                {
-                    var profile = ICCMatrixProfile.FromFile(ProfilePathHDR);
-
-                    Matrix rgbGains = Matrix.One3x1();
-                    if (!TargetWhitePointHDR.Equals(Colorimetry.NativeWhite))
-                    {
-                        rgbGains = Colorimetry.RGBGainsForWhite(profile.matrixXYZ, TargetWhitePointHDR);
-                    }
-
-                    double luminance = profile.Luminance(rgbGains);
-                    luminance = Math.Min(luminance, TargetPeak);
-
-                    ToneCurve gamma = null;
-                    if (CalibrateGammaHDR)
-                    {
-                        gamma = new ST2084(profile.tagBlack * profile.luminance, luminance, BPCThreshold);
-                    }
-
-                    calibration = new Calibration(profile, Colorimetry.Native, TargetWhitePointHDR, luminance, gamma: gamma);
-                }
-                else if (OverrideMetadataHDR)
-                {
-                    calibration = new Calibration(Edid, Colorimetry.Native, Colorimetry.NativeWhite);
-                }
-
-                if (calibration != null)
-                {
-                    ActionScheduler.Add(Path, () => ActiveApplicator.ApplyHDR(calibration, reportSettings), HandleClampException);
-                }
-            }
         }
 
+        private bool ApplySdrIfCurrent(Calibration calibration, ReportSettings reportSettings)
+        {
+            if (retired) return false;
+            var current = DisplayConfigManager.GetDisplays().FirstOrDefault(d => d.DevicePath == Path);
+            if (current == null || current.HdrActive)
+            {
+                ActionScheduler.Clear(Path);
+                _viewModel.OnDisplaySettingsChanged(null, EventArgs.Empty);
+                return false;
+            }
+            var fallback = Applicators.OfType<MHC2CalibrationApplicator>().FirstOrDefault(a => a.CanClamp);
+            if (!(ActiveApplicator is NVAPICalibrationApplicator) || fallback == null)
+            {
+                ActiveApplicator.ApplySDR(calibration, reportSettings);
+                return false;
+            }
+            return NvapiFallback.Apply(
+                () => ActiveApplicator.ApplySDR(calibration, reportSettings),
+                ActiveApplicator.UnapplySDR,
+                () =>
+                {
+                    fallback.Prepare();
+                    reportSettings.IncludeMHC2 = true;
+                    fallback.ApplySDR(calibration, reportSettings);
+                    SetHdrStatus(L.Get("NVAPI -104: using MHC2 fallback"));
+                });
+        }
         public void ReapplyClamp()
         {
             try
             {
                 Exceptions.Clear();
                 _viewModel.OnExceptionsClear();
-                var clamped = CanClamp && Clamp;
+                var clamped = ClampModePolicy.ApplySdr(HdrActive, Clamp, CanClamp);
                 UpdateClamp(clamped);
                 _clamped = clamped;
                 OnPropertyChanged(nameof(CanClamp));
@@ -269,6 +307,18 @@ namespace msovideo_srgb
 
         private void HandleClampException(Exception e)
         {
+            if (retired) return;
+            try
+            {
+                var current = DisplayConfigManager.GetDisplays().FirstOrDefault(d => d.DevicePath == Path);
+                if (current == null || current.HdrActive != HdrActive)
+                {
+                    ActionScheduler.Clear(Path);
+                    _viewModel.OnDisplaySettingsChanged(null, EventArgs.Empty);
+                    return;
+                }
+            }
+            catch (Exception queryError) { System.Diagnostics.Trace.WriteLine(queryError); }
             Exceptions.Add(e);
 
             Application.Current.Dispatcher.Invoke(() =>
@@ -299,6 +349,7 @@ namespace msovideo_srgb
 
         private void HandleNonCriticalException(Exception e)
         {
+            if (retired) return;
             Exceptions.Add(e);
             _viewModel.OnNonCriticalException();
         }
@@ -313,7 +364,7 @@ namespace msovideo_srgb
                     _viewModel.OnExceptionsClear();
                     Clamp = value == true;
                     UpdateClamp(value == true);
-                    _clamped = Clamp;
+                    _clamped = ClampModePolicy.ApplySdr(HdrActive, Clamp, CanClamp);
                     OnPropertyChanged(nameof(Clamped));
                 }
                 catch (Exception e)
@@ -331,11 +382,11 @@ namespace msovideo_srgb
 
         public CalibrationApplicator ActiveApplicator => Applicator >= 0 && Applicator < Applicators.Length ? Applicators[Applicator] : null;
 
-        public bool CanClamp => ActiveApplicator != null && ActiveApplicator.CanClamp && (CanClampSDR || CanClampHDR);
+        public bool CanClamp => !HdrActive && ActiveApplicator != null && ActiveApplicator.CanClamp && CanClampSDR;
 
-        public bool CanClampSDR => ActiveApplicator.CanClampSDR && (UseEdid || (UseIcc && ProfilePath != ""));
+        public bool CanClampSDR => ActiveApplicator != null && !HdrActive && ActiveApplicator.CanClampSDR && (UseEdid || (UseIcc && ProfilePath != ""));
 
-        public bool CanClampHDR => ActiveApplicator.SupportHDR && ActiveApplicator.CanClampHDR && ((UseIccHDR && ProfilePathHDR != "") || (OverrideMetadataHDR && !UseIccHDR));
+        public bool CanClampHDR => false; // HDR calibration belongs to Windows.
 
         public string Name => Display.HaveFriendlyDeviceName ? Display.FriendlyDeviceName : Display.DeviceID;
         public string Path => Display.DevicePath;

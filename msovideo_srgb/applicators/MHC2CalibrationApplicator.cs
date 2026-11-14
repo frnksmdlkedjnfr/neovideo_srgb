@@ -39,21 +39,21 @@ namespace msovideo_srgb
 
                 if (IsSupportMHC2 == false)
                 {
-                    warnings.Add("MHC2 not supported");
+                    warnings.Add(L.Get("MHC2 not supported"));
                 }
                 else
                 {
                     if (IsSupportMHC2 == null)
                     {
-                        warnings.Add("MHC2 support unknown");
+                        warnings.Add(L.Get("MHC2 support unknown"));
                     }
                     if (!Display.IsSourceUnique)
                     {
-                        warnings.Add("Duplicate desktop mode – cannot clamp");
+                        warnings.Add(L.Get("Duplicate desktop mode – cannot clamp"));
                     }
                     if (Display.AcmActive)
                     {
-                        warnings.Add("ACM is active - treat target as Native and ignore ICC profile report settings");
+                        warnings.Add(L.Get("ACM is active - treat target as Native and ignore ICC profile report settings"));
                     }
                 }
                 return warnings;

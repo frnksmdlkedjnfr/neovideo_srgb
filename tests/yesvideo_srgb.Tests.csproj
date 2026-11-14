@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="WindowsSmoke/**/*.cs" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" PrivateAssets="all" />
+    <Compile Include="../msovideo_srgb/colorimetry/WhitePointAdjustment.cs" Link="WhitePointAdjustment.cs" />
+    <Compile Include="../msovideo_srgb/hardware/VcpSetting.cs" Link="VcpSetting.cs" />
+    <Compile Include="../msovideo_srgb/hardware/VcpCapabilities.cs" Link="VcpCapabilities.cs" />
+    <Compile Include="../msovideo_srgb/common/NvapiFallback.cs" Link="NvapiFallback.cs" />
+    <Compile Include="../msovideo_srgb/common/Exceptions.cs" Link="Exceptions.cs" />
+    <Compile Include="../msovideo_srgb/common/ClampModePolicy.cs" Link="ClampModePolicy.cs" />
+    <Compile Include="../msovideo_srgb/hardware/HardwareStore.cs" Link="HardwareStore.cs" />
+    <None Include="../msovideo_srgb/localization/*.xaml" Link="localization/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../msovideo_srgb/ui/*.xaml" Link="ui/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="../msovideo_srgb/common/HdrProfilePolicy.cs" Link="HdrProfilePolicy.cs" />
+  </ItemGroup>
+</Project>

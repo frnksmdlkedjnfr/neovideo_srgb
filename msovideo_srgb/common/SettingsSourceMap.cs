@@ -169,7 +169,7 @@ namespace msovideo_srgb
 
             public Setting(string name, object sourceObject, PropertyInfo sourceProperty)
             {
-                Name = name;
+                Name = L.Get(name);
                 _sourceObject = sourceObject;
                 _sourceProperty = sourceProperty;
             }

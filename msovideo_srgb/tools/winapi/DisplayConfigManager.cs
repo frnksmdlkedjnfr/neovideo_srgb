@@ -46,7 +46,7 @@ namespace msovideo_srgb
 
             if (hr != 0) return map;
 
-            foreach (var path in paths)
+            foreach (var path in paths.Take(pathCount))
             {
                 var source = path.sourceInfo;
                 var target = path.targetInfo;
@@ -69,7 +69,7 @@ namespace msovideo_srgb
                 display.TargetAdapterId = target.adapterId;
                 display.TargetId = target.id;
 
-                display.IsSourceUnique = paths.Count(p => p.sourceInfo.Equals(source)) == 1;
+                display.IsSourceUnique = paths.Take(pathCount).Count(p => p.sourceInfo.adapterId.Equals(source.adapterId) && p.sourceInfo.id == source.id) == 1;
 
                 display.SourceAdapterId = source.adapterId;
                 display.SourceId = source.id;

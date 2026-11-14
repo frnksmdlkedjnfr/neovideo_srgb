@@ -42,15 +42,15 @@ namespace msovideo_srgb
 
                 if (Display.HdrActive && Display.AcmActive)
                 {
-                    warnings.Add("HDR or ACM is active - cannot clamp");
+                    warnings.Add(L.Get("HDR or ACM is active - cannot clamp"));
                 }
                 else if (Display.HdrActive)
                 {
-                    warnings.Add("HDR is active - cannot clamp");
+                    warnings.Add(L.Get("HDR is active - cannot clamp"));
                 }
                 else if (Display.AcmActive)
                 {
-                    warnings.Add("ACM is active - cannot clamp");
+                    warnings.Add(L.Get("ACM is active - cannot clamp"));
                 }
 
                 return warnings;
@@ -72,14 +72,8 @@ namespace msovideo_srgb
         {
             if (IsCalibrationActiveSDR)
             {
-                if (!Display.HdrActive || (Display.HdrActive && Display.AcmActive))
-                {
-                    NVDisplayColorManager.ClearColorSpaceConversion(DisplayId, matrixOnly: Display.AcmActive);
-                }
-                else
-                {
-                    throw new ExternalAPIException("Clamp cannot be disabled while HDR is active. Colors will display incorrectly. Disable clamp before switching to HDR.");
-                }
+                // In HDR preserve the driver's color-space metadata and remove only CSC matrices.
+                NVDisplayColorManager.ClearColorSpaceConversion(DisplayId, matrixOnly: Display.HdrActive || Display.AcmActive);
             }
         }
 

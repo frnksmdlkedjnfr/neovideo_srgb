@@ -21,6 +21,7 @@ namespace msovideo_srgb
         private MessageWindow _exceptionsWindow;
 
         private bool _autoclose = false;
+        private bool explicitExit;
 
         public MainWindow()
         {
@@ -38,6 +39,13 @@ namespace msovideo_srgb
 
             SystemEvents.DisplaySettingsChanged += _viewModel.OnDisplaySettingsChanged;
             SystemEvents.PowerModeChanged += _viewModel.OnPowerModeChanged;
+            Application.Current.SessionEnding += (s, e) => { explicitExit = true; };
+            Closed += (s, e) =>
+            {
+                SystemEvents.DisplaySettingsChanged -= _viewModel.OnDisplaySettingsChanged;
+                SystemEvents.PowerModeChanged -= _viewModel.OnPowerModeChanged;
+                foreach (var monitor in _viewModel.Monitors) monitor.Retire();
+            };
 
             GlobalEventsObserver.OnDisplayWake += _viewModel.OnDisplaySettingsChanged;
             GlobalEventsObserver.OnSessionUnlock += _viewModel.OnDisplaySettingsChanged;
@@ -119,9 +127,20 @@ namespace msovideo_srgb
             }
         }
 
+        protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+        {
+            if (!explicitExit && !_autoclose)
+            {
+                e.Cancel = true;
+                CloseAdvancedWindow();
+                CloseExceptionsWindow();
+                MinimizeToTray();
+            }
+            base.OnClosing(e);
+        }
         private void MinimizeToTray()
         {
-            WindowState = WindowState.Minimized;
+            if (WindowState != WindowState.Minimized) WindowState = WindowState.Minimized;
             Hide();
         }
 
@@ -275,10 +294,10 @@ namespace msovideo_srgb
             if (sender is MenuItem menuItem && menuItem.DataContext is Preset preset)
             {
                 PrepareToShowDialog();
-                string action = menuItem.Header.ToString();
+                string action = menuItem.Tag.ToString();
                 if (action == "Rename")
                 {
-                    string name = Dialogs.InputDialog(preset.Name, "Rename");
+                    string name = Dialogs.InputDialog(preset.Name, L.Get("Rename"));
                     if (name != null && name != preset.Name)
                     {
                         _viewModel.RenamePreset(preset, name);
@@ -286,7 +305,7 @@ namespace msovideo_srgb
                 }
                 else if (action == "Hotkey")
                 {
-                    var hotkey = Dialogs.HotkeyDialog(preset.Hotkey, $"{preset.Name}: ", "Press or select hotkey");
+                    var hotkey = Dialogs.HotkeyDialog(preset.Hotkey, $"{preset.Name}: ", L.Get("Press or select hotkey"));
                     if (hotkey != null && !hotkey.Equals(preset.Hotkey))
                     {
                         if (!_viewModel.Presets.Any(p => hotkey.IsBindable && hotkey.Equals(p.Hotkey)))
@@ -335,8 +354,8 @@ namespace msovideo_srgb
         {
             var notifyIcon = new NotifyIcon
             {
-                Text = "Msovideo sRGB",
-                Icon = Properties.Resources.icon,
+                Text = "Yesvideo sRGB",
+                Icon = new System.Drawing.Icon(Application.GetResourceStream(new Uri("pack://application:,,,/icon.ico")).Stream),
                 Visible = true
             };
 
@@ -370,7 +389,8 @@ namespace msovideo_srgb
             }
 
             _contextMenu.MenuItems.Add("-");
-
+            var showItem = _contextMenu.MenuItems.Add(L.Get("Show"));
+            showItem.Click += delegate { RestoreFromTray(); };
             var activePreset = _viewModel.ActivePreset;
 
             foreach (var preset in _viewModel.Presets)
@@ -388,13 +408,13 @@ namespace msovideo_srgb
 
             var reapplyItem = new MenuItemWF();
             _contextMenu.MenuItems.Add(reapplyItem);
-            reapplyItem.Text = "Reapply";
+            reapplyItem.Text = L.Get("Reapply");
             reapplyItem.Click += delegate { ReapplyMonitorSettings(); };
 
             var exitItem = new MenuItemWF();
             _contextMenu.MenuItems.Add(exitItem);
-            exitItem.Text = "Exit";
-            exitItem.Click += delegate { Close(); };
+            exitItem.Text = L.Get("Exit");
+            exitItem.Click += delegate { explicitExit = true; App.CurrentApp.Shutdown(); };
         }
 
         private void ReapplyMonitorSettings()

@@ -1,4 +1,5 @@
-﻿namespace msovideo_srgb
+using System.Linq;
+namespace msovideo_srgb
 {
     public class Dithering
     {
@@ -14,9 +15,9 @@
             State = state;
             Bits = bits;
             Mode = mode;
-            StateNames = stateNames;
-            BitsNames = bitsNames;
-            ModeNames = modeNames;
+            StateNames = stateNames.Select(L.Get).ToArray();
+            BitsNames = bitsNames.Select(L.Get).ToArray();
+            ModeNames = modeNames.Select(L.Get).ToArray();
         }
 
         public int State { get; set; }

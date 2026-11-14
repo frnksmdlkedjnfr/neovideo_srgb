@@ -1,147 +1,54 @@
-## [Download latest release](https://github.com/guzenco/msovideo_srgb/releases/latest/)
+# yesvideo_srgb
 
-# About
+基于 [guzenco/msovideo_srgb](https://github.com/guzenco/msovideo_srgb) 的 Windows 显示器校色工具派生版本。上游基线为 `9e0c9650bba1f7a5f5265c54afaa0b5115058652`，保留完整 Git 历史及 GPLv3 许可证。
 
-This tool uses an ICC profile with the MHC2 tag (or, if selected, a GPU driver API) to convert colors before sending them to a wide gamut display to effectively clamp it to sRGB (alternatively: Display P3, Adobe RGB, or BT.2020), based on the chromaticities provided in its EDID.
+## 运行
 
-ICC profiles are also supported and can be used in two different ways. By default, only the primary coordinates from the ICC profile will be used in place of the values reported in the EDID. This is useful if you want to use a profile created by someone else without taking their gamma/grayscale balance data into account, as that can vary a lot between units. If you enable the `Calibrate gamma to` checkbox, a full LUT-Matrix-LUT calibration will be applied. This is similar to the hardware calibration supported by some displays and can be used to achieve great color and grayscale accuracy on well-behaved displays.
+将 `yesvideo_srgb-1.0.0-win64.zip` 解压到当前用户可写的目录，运行 `yesvideo_srgb.exe`。需要 Windows 10 2004 或以上、x64、.NET Framework 4.8；GPU/MHC2 要求见[上游说明](docs/UPSTREAM_README.md)。程序关闭按钮与最小化按钮均收起到系统托盘；双击托盘图标或选择“显示”恢复，选择“退出”结束程序。
 
-You can use "Target White" to calibrate whitepoint to a desirable value (D50, D65, D93, or Custom x, y). It is especially useful if you can not achieve a desirable whitepoint with the display's RGB gain controls.
+主窗口右下角可选择 English、简体中文、繁體中文或跟随系统语言，选择会保存。现有 `config.xml` 可以沿用。显示器硬件值与 Windows HDR 文件选择保存在独立的 `hardware.xml` 中，按显示器设备路径区分，不跟随共用预设。
 
-For HDR mode, ICC profiles can be used to calibrate display gamma to PQ ST2084 (hard clip) and to provide measured static metadata. For more details, see the section "Notes for HDR calibration" below.
+## HDR / SDR 切换
 
-The tool generates and applies an ICC profile (optional when a GPU driver API is used) that contains idealized display characteristics under applied color transformations. In other words, this profile describes the display as ideally matching the selected color space and gamma, allowing applications that support ICC profiles to deliver accurate and consistent results.
+HDR 开启时自动停止 SDR 色域限制，不生成 HDR 色域转换；回到 SDR 后恢复先前的限制设置。模式切换期间取消旧显示器对象的待执行操作，过时的驱动错误不再弹窗。真实的驱动清理失败显示在主窗口状态中。
 
-Supported GPU driver APIs: NVAPI (NVIDIA) and ADL (AMD).
+在“高级 → Windows HDR 校色”选择**为这台显示器准备的 Windows HDR 校色文件**。进入 HDR 后，程序读取 Windows 的有效 HDR 默认关联；必要时安装并设置所选文件，再回读文件名并比较所选文件与已安装文件的 SHA-256。未指定预期文件时，仅报告正在使用的文件，不声称已经核验正确；缺少文件、内容不同或 API 失败均显示状态。此核验确认 Windows 的文件关联与文件内容，不等同于仪器测量显示器输出。请保留所选文件的原始路径供后续核验。
 
-# System requirements
+旧版 HDR 测量 ICC、PQ 校准和静态元数据转换选项不再执行，旧配置键仍保留以兼容现有配置。HDR 由 Windows 管理校色。
 
-The tool primarily relies on MHC2, and therefore its requirements align with those of the [Windows hardware display color calibration pipeline](https://learn.microsoft.com/en-us/windows/win32/wcs/display-calibration-mhc#system-requirements).
+## 自定义白点
 
-Windows 10, version 2004 (20H1) or later:
-* AMD:
-  * AMD RX 500 400 Series, or later
-  * AMD Ryzen processors with Radeon Graphics
-* Intel:
-  * Integrated: Intel 10th Gen GPU (Ice Lake), or later
-  * Discrete: Intel DG1, or later
-* NVIDIA GTX 10xx, or later (Pascal+)
-* Qualcomm 8CX Gen 3, or later; 7C Gen 3, or later
+“高级 → SDR → 目标白点 → 自定义”下方提供蓝/黄和绿/洋红滑块。滑块与 xy 坐标双向联动，并显示估算相关色温。SDR clamp 已启用时，拖动后约 200 ms 更新预览；取消窗口会恢复原设置，确定后保存。未启用 clamp 时只修改编辑值。
 
-# Usage
+滑块是以 D65 为中心、在 CIE xy 空间中正交的精调方向；正值分别偏黄、偏洋红。色温使用 McCamy 近似，并检查与黑体轨迹的距离；远离适用范围时不显示误导性的 Kelvin 数值。显示器实际白点仍需测色仪确认。
 
-Extract `msovideo_srgb.zip` somewhere under your user directory and run `msovideo_srgb.exe`. To enable/disable the sRGB clamp for a displays, simply toggle the "Clamped" checkbox. For using ICC profiles, click the "Advanced" button. There, if available, you can select a GPU driver API, which will also provide dithering options.
+## 显示器硬件控制
 
-Settings under "MHC2 Profile" can be used to resolve compatibility issues, such as unwanted gamma 2.2 to sRGB transformation, with color-aware applications.
+在显示器菜单启用 DDC/CI，然后打开“高级 → 显示器控制”。点击“自动匹配 / 读取”读取 MCCS 能力表并探测标准 VCP：亮度 `10`、对比度 `12`、红 `16`、绿 `18`、蓝 `1A`（均为十六进制）。能力表不可用时仍尝试读取这些标准代码。
 
-The clamp may be lost under certain conditions. You can leave the application running minimized in the background to have it automatically reapply the clamp.
+可以编辑名称、VCP 代码及数值，或新增自定义 VCP 行。点击该行“设置”写入并回读确认。仅支持可读取、范围有效的 Set Parameter 代码；具体厂商的私有码不能从能力表推断其语义，需按显示器文档手动改码。显示器在 HDR 或预设模式锁定 RGB/对比度时，会显示不可用。
 
-# Notes for use with EDID data
+勾选每行“选择”，再点击“守护所选数值”，会读取当前硬件值作为目标。已守护行的“设置”操作会更新其目标值。停止守护或删除所选行会移除相应守护。硬件操作立即生效，不受高级窗口的取消按钮撤销。
 
-* If the clamp is active but does not affect colors, try changing the target. If saturation changes, that means the display is either natively sRGB or uses an sRGB emulation mode by default. In that case, if you are sure your display is not in sRGB, complain to the manufacturer about the EDID being wrong and try to find an ICC profile for your display to use instead of the EDID data.
+守护仅在启动、显示设置变化、唤醒、系统恢复、重新连接和解锁后进行三次有限检查（约 2、6、14 秒），空闲时不轮询。每次重新按设备路径定位显示器并打开新的物理句柄；读到漂移才写回，再回读验证。无法唯一对应物理屏幕（如复制桌面或某些 MST 配置）时停止写入。完全无 Windows 事件的断电/硬件菜单改动不会立即被发现；点击“重新应用”可主动触发检查。
 
-* The reported white point is not taken into account when calculating the color space conversion matrix. Instead, the display is always assumed to be calibrated to D65 white.
+## 构建与测试
 
-# Notes for use with ICC profiles
+安装 .NET 8 SDK 后执行：
 
-Only the VCGT (if present), TRCs, PCS matrix parts, whitepoint, blackpoint, and luminance of an ICC profile are used. If present, the A2B1 data is used to calculate presumably higher-quality TRC and PCS matrix values. To achieve the best results, a profile must report the display's behavior in these parameters as accurately as possible.
-
-General recommendations for measurements:
-* The display must be in native mode (usually named Custom or User in the display settings).
-* All options that affect color reproduction must be disabled:
-	* Windows:
-		* MHC2: You must ensure that the display does not have an active profile with the MHC2 tag.
-		* ACM: In this mode there is always a clamp. Although workarounds exist, they have drawbacks, so ACM must be disabled for measurements.
-	* NVIDIA:
-		* Reference mode: Must be disabled for the 1D LUT from the MHC2 profile to work, so it is better to disable it for measurements as well. Enabling it for use with NVAPI usually results in better and more consistent results, provided the measurements were taken with it enabled. Option available in the Display tab in NVIDIA App or NVIDIA Control Panel.
-		* NVAPI: If you use software that applies a clamp through this, disable it.
-	* AMD:
-		* Custom Color: It applies driver level clamp, you must disable it. Option available in Display tab in AMD Software. 
-		* ADL/ADLX: If you use software that applies a clamp through these APIs, disable it.
-* Identical dithering settings must be used for both measurement and profile use. Usually, enabling dithering improves results. For more details, see the section "Dithering" below.
-* Do not use calibration options (like gamma, whitepoint, blackpoint, luminance, etc.) in measurement software. Set them to "Native" or "As measured". These calibrations utilize VCGT 1D LUTs, and profiles with them describe the display's behavior under those LUTs. This usually takes more time to measure and usually produces worse results than the tool's calibration options. Using profiles with VCGT alongside the tool's calibration options usually yields results that are the same or worse compared to results with profiles without them.
-* If the display has local dimming zones, ensure that the measurement target fully covers at least one of them. When the number of local dimming zones is low, such that covering one requires a large target, it is better to disable local dimming.
-
-Recommendations for measurements in DisplayCAL:
-* Calibration settings: 
-  * Tone curve: As measured (this disables calibration so you can freely use other settings for convenient interactive display adjustment)
-  * Everything else: As measured (or target if using interactive display adjustment)
-* Profiling settings, variant 1:
-  * Profile type: Curves + matrix ("Black point compensation" disabled)
-  * Profile quality: High
-  * Testchart: Small testchart for matrix profiles (with a high number of neutral (grayscale) patches, such as 256)
-* Profiling settings, variant 2 (preferable):
-  * Profile type: XYZ LUT (with all options unchecked in the advanced options, which opens through the gear button)
-  * Profile quality: High
-  * Testchart: Default testchart (with a high number of neutral (grayscale) patches, such as 256)
-* Although both variants of profiling settings produce similar results in SDR, using variant 1 in HDR causes a noticeable black crush. Therefore, variant 2 is considered more stable and accurate, as it performs consistently across both modes.
-
-Verification of calibration in DisplayCAL:
-* Simulation profile (checked): profile of target color space ("sRGB IEC61966-2.1" for sRGB, for example)
-* Use simulation profile as display profile (checked)
-* Tone curve: corresponding to target gamma (for sRGB, use "Apple black output offset (100%)" with the simulation profile that has that curve, such as "sRGB IEC61966-2.1")
-* Device link profile (unchecked)
-
-Using the tool's whitepoint calibration allows you to reach the desirable whitepoint with minimal contrast loss, though at the cost of signal range sent to the display. It is especially useful if the display lacks RGB gain controls, if those controls cannot reach the desirable whitepoint, or can only with a significant contrast loss. This option decreases luminance, so it is better to have some margin.
-
-When MHC2 or ADL is used, the sRGB gamma option provides the best ΔE. Using different gamma settings, especially Absolute or Relative with a 100% black output offset, results in oversaturation/desaturation of colors depending on the display's native color space and its final gamma difference from sRGB. This comes from the lack of control over degamma, which is usually fixed to sRGB. It can be mitigated by enabling "Optimize CSC matrix for gamma".
-
-# Notes for HDR calibration
-
-HDR calibration requires a separate profile measured in HDR mode. Recommendations for measurements are the same as in the "Notes for use with ICC profiles" with one addition. Measurement targets must be displayed in HDR (not SDR via HDR mode). 
-
-To achieve this, you can use [dogegen](https://github.com/ledoge/dogegen):
- 1. Set "Display" to "Resolve" in DisplayCAL.
- 2. Uncheck "Override minimum display update delay" (optional).
- 3. Start "Calibrate & profile".
- 4. Run dogegen with:
+```sh
+dotnet test tests/yesvideo_srgb.Tests.csproj -c Release --logger "trx;LogFileName=unit-tests.trx"
+dotnet build msovideo_srgb/msovideo_srgb.csproj -c Release
+python scripts/package.py
 ```
-dogegen.exe "resolve_hdr 127.0.0.1"
+
+构建结果为 .NET Framework 4.8 x64 程序，无需在目标电脑安装 .NET 8。Windows 可额外运行：
+
+```powershell
+dotnet build tests/WindowsSmoke/WindowsSmoke.csproj -c Release
+tests/WindowsSmoke/bin/Release/net48/WindowsSmoke.exe
 ```
- 5. Measure targets displayed in the dogegen window.
 
-Usually, displays in HDR mode cannot sustain high luminance across large areas for extended periods of time. Therefore, the smaller the measurement target, the better, as long as it fully covers at least one of the local dimming zones, if such are present. Additionally, "Maximize luma difference" testchart patch sequence can be used to alternate between bright and dark patches, thus limiting luminance loss for bright patches.
+CI 在 Windows 上执行单元测试、WPF 窗口冒烟检查、编译与打包。手动运行 `Publish release` 工作流会在所有检查通过后发布 v1.0.0。详见[测试记录](docs/VALIDATION.md)、[已知问题处理](docs/KNOWN_ISSUES.md)和[发布说明](docs/RELEASE_NOTES.md)。
 
-Tool settings:
-* Peak target - Limits display luminance in HDR mode. It will be ignored if set higher than the display profile luminance.
-* BPC threshold - Prevents black crush by linearly scaling target's `[0, threshold]` to `[profile black, threshold]`.
-
-In HDR mode, the target color space is treated as native.
-
-# Notes for whitepoint calibration
-
-In some cases, usually in HDR, due to a discrepancy between the profile data and actual display behavior, whitepoint calibration might miss the target. You may also encounter problems when trying to achieve a whitepoint of an observer other than CIE 1931.
-
-To finetune whitepoint:
-1. Set "Target White" to "Custom" with the desired whitepoint `x, y` (for example, 0.3127, 0.329).
-2. Measure the actual whitepoint `x, y`.
-3. Adjust the `x, y` in the tool according to the measured ones. If the measured `x` or `y` is higher/lower than the desired values, then decrease/increase it accordingly.
-4. Apply the change.
-5. Repeat steps 2-4 until you reach the desired whitepoint.
-
-# Dithering
-
-Applying any kind of calibration usually results in banding unless dithering or at least 10-bit output is used for the display. However, even 10-bit displays can benefit from dithering, because modern Windows versions no longer limit the desktop to 8-bit.
-
-For the best results, dithering output bit depth must match the display's connection bit depth. Using a lower bit depth will most likely produce worse results, while using a higher bit depth may be equivalent to disabling dithering.
-
-In general, dithering simulates higher perceived bit depth by adding controlled noise. The exact effectiveness depends on the dithering method used. Though temporal methods are usually the most effective, they work by rapidly switching between colors, which some people's eyes are sensitive to.
-
-Supported GPU driver APIs provide dithering control options. Changes to these options take effect immediately and do not depend on the tool's other settings.
-
-# Command line arguments
-
- `-force` - Close other instances at startup
- 
- `-minimize` - Minimize at startup
- 
- `-autoclose` - Close after startup
-
- `-preset=<id>` - Set preset #\<id\> at startup
-
-# Known issues
-
-* The color space transform does not get applied properly to the mouse cursor, which results in it having wrong gamma and colors. This should be hardly noticeable with the default Windows cursor. Workaround: Force software rendering of the cursor, e.g. using [SoftCursor](https://www.monitortests.com/forum/Thread-SoftCursor).
-* R590 NVIDIA drivers may cause unexpected color distortions with or without MHC2 profiles. Workaround: Enable ACM (available only on Windows 11). This issue seems to be fixed in R610.
-* In a multidisplay setup, a logical disconnection of one of the displays (in Control Panel, for example) may cause issues with profile associations, to the point where multiple displays end up sharing the same profile association and are unable to use separate ones.
-* When NVAPI is used, the -104 error may occur in SDR, or clamp may take effect only under certain conditions. To fix this, try installing the latest driver with DDU or disable MPO.
+原有 `-force`、`-minimize`、`-autoclose`、`-preset=<id>` 参数继续支持。

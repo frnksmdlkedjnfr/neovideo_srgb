@@ -29,10 +29,11 @@ namespace msovideo_srgb
 
     public class ExternalAPIException : Exception
     {
+        public int? ErrorCode { get; }
         public ExternalAPIException(string message) : base(message) { }
 
         public ExternalAPIException(string function, int errorCode)
             : base($"{function} failed with error code {errorCode}")
-        { }
+        { ErrorCode = errorCode; }
     }
 }

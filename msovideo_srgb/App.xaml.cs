@@ -32,7 +32,8 @@ namespace msovideo_srgb
                     {                    
                         if (appProcess.Id == currentProcess.Id) continue;
 
-                        if (!appProcess.CloseMainWindow())
+                        appProcess.CloseMainWindow();
+                        if (!appProcess.WaitForExit(1500))
                         {
                             appProcess.Kill();
                         }
@@ -40,7 +41,7 @@ namespace msovideo_srgb
                 }
                 else
                 {
-                    MessageBox.Show("Already running!");
+                    MessageBox.Show(L.Get("Already running!"));
                     Shutdown();
                     return;
                 }

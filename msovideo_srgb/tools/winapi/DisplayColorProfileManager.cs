@@ -299,7 +299,7 @@ namespace msovideo_srgb
         {
             IntPtr profileNamePtr;
             int hr = ColorProfileGetDisplayDefault(
-                WcsProfileManagementScope.CurrentUser,
+                GetDisplayUserScope(display),
                 display.SourceAdapterId,
                 display.SourceId,
                 COLORPROFILETYPE.CPT_ICC,
@@ -323,7 +323,7 @@ namespace msovideo_srgb
                 {
                     profileName = Marshal.PtrToStringUni(profileNamePtr);
                 }
-                return profileName;
+                return profileName ?? "";
             }
             finally
             {
@@ -440,7 +440,7 @@ namespace msovideo_srgb
                 return null;
             }
 
-            var outputCapabilities = new WCS_DEVICE_MHC2_CAPABILITIES();
+            var outputCapabilities = new WCS_DEVICE_MHC2_CAPABILITIES { Size = (uint)Marshal.SizeOf(typeof(WCS_DEVICE_MHC2_CAPABILITIES)) };
             int hr = ColorProfileGetDeviceCapabilities(
                 WcsProfileManagementScope.CurrentUser,
                 display.SourceAdapterId,
@@ -500,7 +500,7 @@ namespace msovideo_srgb
 
         public static void UnapplyProfile(Display display, string profileName, bool hdr, bool force = true)
         {
-            if (force && GetProfile(display, hdr).Equals(profileName))
+            if (force && HdrProfilePolicy.Matches(profileName, GetProfile(display, hdr)))
             {
                 ColorProfileFactory.CreateProfile(ProfileNameReset, 256);
 
@@ -543,6 +543,8 @@ namespace msovideo_srgb
 
         public static void RemoveWrongProfileAssociations(Display display, string[] profileNames = null)
         {  
+            // Cloned displays share one source association: never mutate that shared mapping.
+            if (!display.IsSourceUnique) return;
             if(profileNames == null)
             {
                 profileNames = GetAllProfiles();
@@ -550,22 +552,22 @@ namespace msovideo_srgb
 
             if (profileNames == null) return;
 
-            List<string> profiles = profileNames.ToList();
+            List<string> profiles = profileNames.Where(n => !string.IsNullOrWhiteSpace(n)).Select(Path.GetFileName).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
-            string profileNameSDR = GetProfile(display, hdr: false);
-            if (profiles.Contains(profileNameSDR))
+            string profileNameSDR = Path.GetFileName(GetProfile(display, hdr: false));
+            if (profiles.Any(n => string.Equals(n, profileNameSDR, StringComparison.OrdinalIgnoreCase)))
             {
-                profiles.Remove(profileNameSDR);
+                profiles.RemoveAll(n => string.Equals(n, profileNameSDR, StringComparison.OrdinalIgnoreCase));
             }
             else
             {
                 profileNameSDR = "";
             }
 
-            string profileNameHDR = GetProfile(display, hdr: true);
-            if (profiles.Contains(profileNameHDR))
+            string profileNameHDR = Path.GetFileName(GetProfile(display, hdr: true));
+            if (profiles.Any(n => string.Equals(n, profileNameHDR, StringComparison.OrdinalIgnoreCase)))
             {
-                profiles.Remove(profileNameHDR);
+                profiles.RemoveAll(n => string.Equals(n, profileNameHDR, StringComparison.OrdinalIgnoreCase));
             }
             else
             {

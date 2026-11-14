@@ -73,6 +73,11 @@ namespace msovideo_srgb
             }
         }
 
+        public static string Language
+        {
+            get => (string)config.Attribute("language") ?? "auto";
+            set => config.SetAttributeValue("language", value);
+        }
         public static void Save()
         {
             config.Save(_configPath);
@@ -378,7 +383,7 @@ namespace msovideo_srgb
             try
             {
                 var val = attribute.Value;
-                object converted = Convert.ChangeType(val, type);
+                object converted = Convert.ChangeType(val, type, System.Globalization.CultureInfo.InvariantCulture);
                 return converted;
             }
             catch (Exception)
@@ -398,7 +403,7 @@ namespace msovideo_srgb
                 if (persistent != null)
                 {
                     var value = prop.GetValue(obj);
-                    element.SetAttributeValue(persistent.Key, value?.ToString());
+                    element.SetAttributeValue(persistent.Key, Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture));
                 }
             }
             return element;

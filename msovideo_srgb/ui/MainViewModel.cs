@@ -35,12 +35,13 @@ namespace msovideo_srgb
             Monitors = new ObservableCollection<MonitorData>();
             Presets = new ObservableCollection<Preset>();
 
-            _startupName = "msovideo_srgb";
+            _startupName = "yesvideo_srgb";
             _startupKey = Registry.CurrentUser.OpenSubKey
                 ("SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run", true);
-            _startupValue = Application.ExecutablePath + " -minimize";
+            _startupValue = "\"" + Application.ExecutablePath + "\" -minimize";
 
             Config.SafeLoad();
+            L.SetLanguage(Config.Language);
             GlobalEventsObserver.Init();
 
             UpdatePresets();
@@ -73,7 +74,7 @@ namespace msovideo_srgb
                 }
                 else
                 {
-                    _startupKey.DeleteValue(_startupName);
+                    _startupKey.DeleteValue(_startupName, false);
                 }
             }
         }
@@ -118,6 +119,36 @@ namespace msovideo_srgb
             }
         }
 
+        public string Language
+        {
+            get => Config.Language;
+            set { Config.Language = value; Config.SafeSave(); L.SetLanguage(value); OnPropertyChanged(nameof(Language)); }
+        }
+        private CancellationTokenSource hardwareGuardCancellation;
+        private void ScheduleHardwareGuard()
+        {
+            hardwareGuardCancellation?.Cancel();
+            var source = hardwareGuardCancellation = new CancellationTokenSource();
+            var monitors = Monitors.ToArray();
+            Task.Run(async () =>
+            {
+                // A bounded recovery burst, not polling. Monitors may take several seconds to reconnect.
+                foreach (int delay in new[] { 2000, 4000, 8000 })
+                {
+                    try
+                    {
+                        await Task.Delay(delay, source.Token);
+                        foreach (var monitor in monitors)
+                        {
+                            try { monitor.SetHardwareStatus(await HardwareViewModel.Restore(monitor.Display, source.Token)); }
+                            catch (OperationCanceledException) { return; }
+                            catch (Exception e) { Trace.WriteLine(e); monitor.SetHardwareStatus(L.Get("Guard recovery failed") + ": " + e.Message); }
+                        }
+                    }
+                    catch (OperationCanceledException) { return; }
+                }
+            });
+        }
         private void UpdateMonitorsHard()
         {
             UpdateMonitors(false);
@@ -131,6 +162,7 @@ namespace msovideo_srgb
 
             OnUpdateMonitors?.Invoke(null, null);
 
+            foreach (var oldMonitor in Monitors) oldMonitor.Retire();
             Monitors.Clear();
 
             var displays = DisplayConfigManager.GetDisplays();
@@ -274,11 +306,11 @@ namespace msovideo_srgb
         }
 
         private int _showExceptionsId = 0;
-        public void DelayedShowExceptions()
+        public async Task DelayedShowExceptions()
         {
             int updateId = _lastUpdateId;
-            int id = ++_showExceptionsId;
-            Thread.Sleep(1000);
+            int id = Interlocked.Increment(ref _showExceptionsId);
+            await Task.Delay(1000);
             if (id == _showExceptionsId && updateId == _updateId)
             {
                 System.Windows.Application.Current.Dispatcher.Invoke(ShowExceptions);
@@ -314,6 +346,7 @@ namespace msovideo_srgb
 
         public void ReapplyAll()
         {
+            ScheduleHardwareGuard();
             try
             {
                 foreach (var monitor in Monitors)
@@ -329,10 +362,10 @@ namespace msovideo_srgb
 
         private int _updateId = 0;
         private int _lastUpdateId = 0;
-        public void DelayedUpdateMonitors()
+        public async Task DelayedUpdateMonitors()
         {
-            int id = ++_updateId;
-            Thread.Sleep(1000);
+            int id = Interlocked.Increment(ref _updateId);
+            await Task.Delay(1000);
             if (_updateId == id)
             {
                 System.Windows.Application.Current.Dispatcher.Invoke(UpdateMonitorsHard);
@@ -342,7 +375,7 @@ namespace msovideo_srgb
 
         public void OnDisplaySettingsChanged(object sender, EventArgs e)
         {
-            System.Windows.Application.Current.Dispatcher.Invoke(ActionScheduler.ClearAll);
+            System.Windows.Application.Current.Dispatcher.Invoke(() => { ActionScheduler.ClearAll(); foreach (var monitor in Monitors) monitor.Retire(); });
             Task.Run(DelayedUpdateMonitors);
         }
 

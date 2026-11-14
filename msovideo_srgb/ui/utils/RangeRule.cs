@@ -15,33 +15,11 @@ namespace msovideo_srgb
         {
             if (valueObj == null) return null;
 
-            var valueString = (string)valueObj;
-            if (valueString.EndsWith("."))
-            {
-                return new ValidationResult(false, "Input must not end in '.'");
-            }
-
-            if (valueString.Contains(".") && valueString.EndsWith("0"))
-            {
-                return new ValidationResult(false, "Input must not end in '0'");
-            }
-
-            double value = 0;
-            try
-            {
-                if (valueString.Length > 0)
-                    value = Parse(valueString.Replace(',', 'a'), CultureInfo.InvariantCulture);
-            }
-            catch (Exception e)
-            {
-                return new ValidationResult(false, $"Illegal characters or {e.Message}");
-            }
-
+            if (!double.TryParse(valueObj.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out double value)
+                || double.IsNaN(value) || double.IsInfinity(value))
+                return new ValidationResult(false, L.Get("Input must be a finite number"));
             if (value < Min || value > Max)
-            {
-                return new ValidationResult(false,
-                    $"Value must be between {Min} and {Max}");
-            }
+                return new ValidationResult(false, $"{Min} ≤ value ≤ {Max}");
 
             return ValidationResult.ValidResult;
         }

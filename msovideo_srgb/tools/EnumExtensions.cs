@@ -10,7 +10,7 @@ namespace msovideo_srgb
         {
             var field = value.GetType().GetField(value.ToString());
             var attr = (DescriptionAttribute)Attribute.GetCustomAttribute(field, typeof(DescriptionAttribute));
-            return attr?.Description ?? value.ToString();
+            return L.Get(attr?.Description ?? value.ToString());
         }
 
         public static bool IsDefined(this Enum value)

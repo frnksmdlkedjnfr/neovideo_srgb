@@ -21,8 +21,8 @@ namespace msovideo_srgb
             TextBox textBox = new TextBox { Text = text, Padding = new Thickness(1, 1, 1, 1)};
 
             StackPanel buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
-            Button okButton = new Button { Content = "OK", Width = 75, Margin = new Thickness(0, 0, 6, 0), IsDefault = true };
-            Button cancelButton = new Button { Content = "Cancel", Width = 75, Margin = new Thickness(0, 0, 0, 0), IsCancel = true};
+            Button okButton = new Button { Content = L.Get("OK"), Width = 75, Margin = new Thickness(0, 0, 6, 0), IsDefault = true };
+            Button cancelButton = new Button { Content = L.Get("Cancel"), Width = 75, Margin = new Thickness(0, 0, 0, 0), IsCancel = true};
 
             okButton.Click += (s, e) =>
             {
@@ -67,8 +67,8 @@ namespace msovideo_srgb
             Label label = new Label { Content = text, Padding = new Thickness(1, 1, 1, 1) };
             
             StackPanel buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
-            Button okButton = new Button { Content = "OK", Width = 75, Margin = new Thickness(0, 0, 6, 0), IsDefault = true };
-            Button cancelButton = new Button { Content = "Cancel", Width = 75, IsCancel = true };
+            Button okButton = new Button { Content = L.Get("OK"), Width = 75, Margin = new Thickness(0, 0, 6, 0), IsDefault = true };
+            Button cancelButton = new Button { Content = L.Get("Cancel"), Width = 75, IsCancel = true };
 
             okButton.Click += (s, e) =>
             {
@@ -120,9 +120,9 @@ namespace msovideo_srgb
             virtualKeyComboBox.SelectedValue = hotkey.VirtualKey;
 
             StackPanel buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
-            Button okButton = new Button { Content = "OK", Width = 75, Margin = new Thickness(0, 0, 6, 0), IsDefault = true };
+            Button okButton = new Button { Content = L.Get("OK"), Width = 75, Margin = new Thickness(0, 0, 6, 0), IsDefault = true };
             Button resetButton = new Button { Content = "Reset", Width = 75, Margin = new Thickness(0, 0, 6, 0) };
-            Button cancelButton = new Button { Content = "Cancel", Width = 75, Margin = new Thickness(0, 0, 0, 0), IsCancel = true };
+            Button cancelButton = new Button { Content = L.Get("Cancel"), Width = 75, Margin = new Thickness(0, 0, 0, 0), IsCancel = true };
 
             okButton.Click += (s, e) =>
             {

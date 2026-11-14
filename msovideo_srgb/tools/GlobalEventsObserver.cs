@@ -25,6 +25,7 @@ namespace msovideo_srgb
                 _hwndSource.AddHook(WndProc);
                 _hPowerNotify = RegisterPowerSettingNotification(_hwndSource.Handle, ref GUID_CONSOLE_DISPLAY_STATE, 0);
                 _hotKeyIds = new HashSet<int>();
+                WTSRegisterSessionNotification(_hwndSource.Handle, 0);
                 App.CurrentApp.OnAppExit += OnExit;
             }
         }       
@@ -36,6 +37,7 @@ namespace msovideo_srgb
                 UnregisterPowerSettingNotification(_hPowerNotify);
             }
 
+            WTSUnRegisterSessionNotification(_hwndSource.Handle);
             ClearHotKeys();
         }
 
@@ -90,6 +92,8 @@ namespace msovideo_srgb
         [DllImport("user32.dll", SetLastError = true)]
         private static extern IntPtr UnregisterHotKey(IntPtr hWnd, int id);
 
+        [DllImport("wtsapi32.dll")] private static extern bool WTSRegisterSessionNotification(IntPtr hwnd, uint flags);
+        [DllImport("wtsapi32.dll")] private static extern bool WTSUnRegisterSessionNotification(IntPtr hwnd);
         private static int powerState = 1;
 
         private static IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -117,7 +121,7 @@ namespace msovideo_srgb
                     {
                         UnregisterPowerSettingNotification(_hPowerNotify);
                     }
-                    RegisterPowerSettingNotification(hwnd, ref GUID_CONSOLE_DISPLAY_STATE, 0);
+                    _hPowerNotify = RegisterPowerSettingNotification(hwnd, ref GUID_CONSOLE_DISPLAY_STATE, 0);
                     OnSessionUnlock?.Invoke(null, null);
                 }
             }

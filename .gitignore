@@ -383,3 +383,9 @@ FodyWeavers.xsd
 # JetBrains Rider
 .idea/
 *.sln.iml
+
+# Local settings and packaged deliverables
+config.xml
+hardware.xml
+hardware.xml.tmp
+dist/

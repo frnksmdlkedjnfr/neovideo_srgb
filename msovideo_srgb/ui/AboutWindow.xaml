@@ -1,23 +1,24 @@
 ﻿<Window x:Class="msovideo_srgb.AboutWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:msovideo_srgb"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         mc:Ignorable="d"
-        Title="About"
+        Title="{local:Loc Key='About'}"
         SizeToContent="WidthAndHeight"
         ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner"
         SnapsToDevicePixels="True">
     <StackPanel Margin="6">
-        <TextBlock FontSize="15" HorizontalAlignment="Center" TextAlignment="Center" Text="{Binding Version, StringFormat='msovideo_srgb v{0} by guzenco'}"/>
+        <TextBlock FontSize="15" HorizontalAlignment="Center" TextAlignment="Center" Text="{Binding Version, StringFormat='yesvideo_srgb v{0}'}"/>
         <TextBlock FontSize="15" HorizontalAlignment="Center" TextAlignment="Center">
-            fork of novideo_srgb by ledoge
+            Based on msovideo_srgb by guzenco and novideo_srgb by ledoge
         </TextBlock>
         <TextBlock HorizontalAlignment="Center" TextAlignment="Center">
             Licensed under GPLv3 <LineBreak /> <LineBreak />
             Source code and releases hosted at <LineBreak />
-            <Hyperlink RequestNavigate="OnRequestNavigate" NavigateUri="https://github.com/guzenco/msovideo_srgb">https://github.com/guzenco/msovideo_srgb</Hyperlink>
+            <Hyperlink RequestNavigate="OnRequestNavigate" NavigateUri="https://github.com/frnksmdlkedjnfr/yesvideo_srgb">https://github.com/frnksmdlkedjnfr/yesvideo_srgb</Hyperlink>
         </TextBlock>
         <TextBlock FontSize="8" HorizontalAlignment="Center" TextAlignment="Center" Foreground="#80000000" Text="{Binding Commit, StringFormat='({0})'}"/>
     </StackPanel>

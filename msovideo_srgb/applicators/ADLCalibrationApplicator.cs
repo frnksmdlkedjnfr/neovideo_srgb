@@ -45,15 +45,15 @@ namespace msovideo_srgb
 
                 if (Display.HdrActive && Display.AcmActive)
                 {
-                    warnings.Add("HDR or ACM is active - cannot clamp");
+                    warnings.Add(L.Get("HDR or ACM is active - cannot clamp"));
                 }
                 else if (Display.HdrActive)
                 {
-                    warnings.Add("HDR is active - cannot clamp");
+                    warnings.Add(L.Get("HDR is active - cannot clamp"));
                 }
                 else if (Display.AcmActive)
                 {
-                    warnings.Add("ACM is active - cannot clamp");
+                    warnings.Add(L.Get("ACM is active - cannot clamp"));
                 }
 
                 return warnings;
@@ -73,7 +73,7 @@ namespace msovideo_srgb
 
         public override void UnapplySDR()
         {
-            if (!Display.HdrActive && !Display.AcmActive && IsCalibrationActiveSDR)
+            if (IsCalibrationActiveSDR)
             {
                 ADLDisplayColorManager.ClearColorSpaceConversion(DisplayId);
             }

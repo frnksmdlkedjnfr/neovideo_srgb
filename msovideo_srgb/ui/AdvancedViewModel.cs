@@ -9,7 +9,7 @@ using System.Windows.Threading;
 
 namespace msovideo_srgb
 {
-    public class AdvancedViewModel : INotifyPropertyChanged
+    public partial class AdvancedViewModel : INotifyPropertyChanged
     {
         public event PropertyChangedEventHandler PropertyChanged;
 
@@ -134,6 +134,9 @@ namespace msovideo_srgb
         public AdvancedViewModel(MonitorData monitor)
         {
             _monitor = monitor;
+            Hardware = new HardwareViewModel(monitor.Display);
+            windowsHdrProfile = monitor.WindowsHdrProfile;
+            monitor.PropertyChanged += MonitorPropertyChanged;
 
             foreach (var prop in typeof(AdvancedViewModel).GetFields(BindingFlags.NonPublic | BindingFlags.Instance))
             {
@@ -149,6 +152,14 @@ namespace msovideo_srgb
 
         public void ApplyChanges()
         {
+            if (!WhitePointAdjustment.IsValid(CustomWhiteX, CustomWhiteY) || !WhitePointAdjustment.IsValid(CustomWhiteHdrX, CustomWhiteHdrY))
+                throw new ArgumentException(L.Get("Invalid white point"));
+            if (WindowsHdrProfile != _monitor.WindowsHdrProfile)
+            {
+                _monitor.WindowsHdrProfile = WindowsHdrProfile;
+                HardwareStore.SetHdrProfile(_monitor.Path, WindowsHdrProfile);
+                ChangedProperties.Add(nameof(MonitorData.WindowsHdrProfile));
+            }
             foreach (var prop in typeof(AdvancedViewModel).GetFields(BindingFlags.NonPublic | BindingFlags.Instance))
             {
                 var bindTo = prop.GetCustomAttribute<BindToPropertyAttribute>();
@@ -384,6 +395,7 @@ namespace msovideo_srgb
             {
                 if (value == _targetWhite) return;
                 _targetWhite = value;
+                NotifyWhiteAdjustments();
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(UseCustomWhite));
             }
@@ -399,6 +411,7 @@ namespace msovideo_srgb
                 if (value == _customWhiteX) return;
                 _customWhiteX = value;
                 OnPropertyChanged();
+                NotifyWhiteAdjustments();
             }
             get => _customWhiteX;
         }
@@ -410,6 +423,7 @@ namespace msovideo_srgb
                 if (value == _customWhiteY) return;
                 _customWhiteY = value;
                 OnPropertyChanged();
+                NotifyWhiteAdjustments();
             }
             get => _customWhiteY;
         }
@@ -575,6 +589,7 @@ namespace msovideo_srgb
                 if (value == _customWhiteHdrX) return;
                 _customWhiteHdrX = value;
                 OnPropertyChanged();
+                NotifyWhiteAdjustments();
             }
             get => _customWhiteHdrX;
         }
@@ -586,6 +601,7 @@ namespace msovideo_srgb
                 if (value == _customWhiteHdrY) return;
                 _customWhiteHdrY = value;
                 OnPropertyChanged();
+                NotifyWhiteAdjustments();
             }
             get => _customWhiteHdrY;
         }
@@ -654,7 +670,7 @@ namespace msovideo_srgb
 
                 if (ActiveApplicator == null)
                 {
-                    warnings.Add("Selected calibration applicator unavailable");
+                    warnings.Add(L.Get("Selected calibration applicator unavailable"));
                 }
                 else
                 {
@@ -662,12 +678,9 @@ namespace msovideo_srgb
 
                     if (UseIcc && ProfilePath.Equals(""))
                     {
-                        warnings.Add("Profile path required – cannot clamp SDR");
+                        warnings.Add(L.Get("Profile path required – cannot clamp SDR"));
                     }
-                    if (ActiveApplicator.SupportHDR && UseIccHDR && ProfilePathHDR.Equals(""))
-                    {
-                        warnings.Add("Profile path required – cannot clamp HDR");
-                    }
+
                 }
 
                 foreach (var exception in _monitor.Exceptions)
