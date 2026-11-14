@@ -37,12 +37,16 @@ namespace msovideo_srgb
                 return monitor?.Elements("vcp").Select(ReadSetting).ToList() ?? Defaults();
             }
         }
-        public static VcpSetting ReadSetting(XElement element) => new VcpSetting {
-            Name = (string)element.Attribute("name"), Code = (string)element.Attribute("code"),
-            Value = (uint?)element.Attribute("value") ?? 0, GuardValue = (uint?)element.Attribute("guardValue") ?? 0,
-            // v1 guards may refer to stale or accidental values. Upgrade disarms them.
-            IsGuarded = (int?)element.Attribute("guardVersion") == 2 && ((bool?)element.Attribute("guarded") ?? false)
-        };
+        public static VcpSetting ReadSetting(XElement element)
+        {
+            bool guarded = (int?)element.Attribute("guardVersion") == 2 && ((bool?)element.Attribute("guarded") ?? false);
+            uint target = (uint?)element.Attribute("guardValue") ?? 0;
+            return new VcpSetting {
+                Name = (string)element.Attribute("name"), Code = (string)element.Attribute("code"),
+                Value = guarded ? target : (uint?)element.Attribute("value") ?? 0,
+                GuardValue = target, IsGuarded = guarded
+            };
+        }
         public static List<VcpSetting> Defaults() => new List<VcpSetting> {
             new VcpSetting { Name = L.Get("Brightness"), Code = "10" }, new VcpSetting { Name = L.Get("Contrast"), Code = "12" },
             new VcpSetting { Name = L.Get("Red gain"), Code = "16" }, new VcpSetting { Name = L.Get("Green gain"), Code = "18" },

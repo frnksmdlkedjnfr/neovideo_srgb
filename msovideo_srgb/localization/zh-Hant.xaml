@@ -144,4 +144,7 @@
   <sys:String x:Key="Current monitor values recorded">已讀取並記錄顯示器目前數值</sys:String>
   <sys:String x:Key="Read first; Apply value writes only the selected row">開啟時只讀取；點擊「套用數值」才寫入所選列</sys:String>
   <sys:String x:Key="Apply value">套用數值</sys:String>
+  <sys:String x:Key="This control is not ready. Try Auto-detect / Read several times, or enter a valid value manually before enabling Guard.">此控制項尚未就緒。可以多次點擊「自動比對 / 讀取」，或手動填入有效數值後，再啟用守護。</sys:String>
+  <sys:String x:Key="Disable Guard before editing this control">請先取消守護，再修改此控制項</sys:String>
+  <sys:String x:Key="Ready (manual value)">就緒（手動值）</sys:String>
 </ResourceDictionary>

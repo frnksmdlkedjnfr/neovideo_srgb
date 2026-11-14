@@ -144,4 +144,7 @@
   <sys:String x:Key="Current monitor values recorded">Current monitor values recorded</sys:String>
   <sys:String x:Key="Read first; Apply value writes only the selected row">Read first; Apply value writes only the selected row</sys:String>
   <sys:String x:Key="Apply value">Apply value</sys:String>
+  <sys:String x:Key="This control is not ready. Try Auto-detect / Read several times, or enter a valid value manually before enabling Guard.">This control is not ready. Try Auto-detect / Read several times, or enter a valid value manually before enabling Guard.</sys:String>
+  <sys:String x:Key="Disable Guard before editing this control">Disable Guard before editing this control</sys:String>
+  <sys:String x:Key="Ready (manual value)">Ready (manual value)</sys:String>
 </ResourceDictionary>

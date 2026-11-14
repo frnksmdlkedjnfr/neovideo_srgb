@@ -15,6 +15,9 @@
         <local:AdvancedViewModel />
     </d:Window.DataContext>
     <Window.Resources>
+        <Style x:Key="VcpEditor" TargetType="TextBox">
+            <Setter Property="IsReadOnly" Value="{Binding IsGuarded}"/>
+        </Style>
         <Style x:Key="TextBoxInError" TargetType="{x:Type TextBox}">
             <Style.Triggers>
                 <Trigger Property="Validation.HasError" Value="true">
@@ -262,11 +265,11 @@
             <StackPanel Margin="4">
                 <StackPanel.Style><Style TargetType="StackPanel"><Style.Triggers><DataTrigger Binding="{Binding IsBusy}" Value="True"><Setter Property="IsEnabled" Value="False"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
                 <TextBlock Text="{local:Loc Key='Read first; Apply value writes only the selected row'}" TextWrapping="Wrap" Foreground="Gray"/>
-                <DataGrid x:Name="VcpGrid" ItemsSource="{Binding Values}" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" SelectionMode="Single" SelectionUnit="FullRow" HeadersVisibility="Column" MaxHeight="210" MinHeight="120" Margin="0,6,0,0">
+                <DataGrid x:Name="VcpGrid" BeginningEdit="VcpGrid_BeginningEdit" ItemsSource="{Binding Values}" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" SelectionMode="Single" SelectionUnit="FullRow" HeadersVisibility="Column" MaxHeight="210" MinHeight="120" Margin="0,6,0,0">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="{local:Loc Key='Name'}" Binding="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Width="100"/>
-                        <DataGridTextColumn Header="{local:Loc Key='VCP (hex)'}" Binding="{Binding Code, UpdateSourceTrigger=PropertyChanged, ValidatesOnExceptions=True}" Width="65"/>
-                        <DataGridTextColumn Header="{local:Loc Key='Value'}" Binding="{Binding EditableValue, UpdateSourceTrigger=PropertyChanged, ValidatesOnExceptions=True}" Width="65"/>
+                        <DataGridTextColumn EditingElementStyle="{StaticResource VcpEditor}" Header="{local:Loc Key='Name'}" Binding="{Binding Name, UpdateSourceTrigger=PropertyChanged, ValidatesOnExceptions=True}" Width="100"/>
+                        <DataGridTextColumn EditingElementStyle="{StaticResource VcpEditor}" Header="{local:Loc Key='VCP (hex)'}" Binding="{Binding Code, UpdateSourceTrigger=PropertyChanged, ValidatesOnExceptions=True}" Width="65"/>
+                        <DataGridTextColumn EditingElementStyle="{StaticResource VcpEditor}" Header="{local:Loc Key='Value'}" Binding="{Binding EditableValue, UpdateSourceTrigger=PropertyChanged, ValidatesOnExceptions=True}" Width="65"/>
                         <DataGridTemplateColumn Header="{local:Loc Key='Guard'}" IsReadOnly="True" Width="60">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
@@ -279,7 +282,7 @@
                 </DataGrid>
                 <WrapPanel Margin="0,6,0,0">
                     <Button x:Name="RefreshVcpButton" Content="{local:Loc Key='Auto-detect / Read'}" Click="VcpScan_Click" Margin="0,0,6,6"/>
-                    <Button x:Name="ApplyVcpButton" Content="{local:Loc Key='Apply value'}" Click="VcpSet_Click" IsEnabled="{Binding SelectedItem.HasReading, ElementName=VcpGrid, TargetNullValue=False, FallbackValue=False}" Margin="0,0,6,6"/>
+                    <Button x:Name="ApplyVcpButton" Content="{local:Loc Key='Apply value'}" Click="VcpSet_Click" IsEnabled="{Binding SelectedItem.CanApply, ElementName=VcpGrid, TargetNullValue=False, FallbackValue=False}" Margin="0,0,6,6"/>
                     <Button Content="{local:Loc Key='Add VCP'}" Click="VcpAdd_Click" Margin="0,0,6,6"/>
                     <Button Content="{local:Loc Key='Remove selected'}" Click="VcpRemove_Click" Margin="0,0,0,6"/>
                 </WrapPanel>

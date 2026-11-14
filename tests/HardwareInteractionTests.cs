@@ -53,11 +53,11 @@ public class HardwareInteractionTests
         var row = new VcpSetting { Code = "12", Value = 0, GuardValue = 20, IsGuarded = true };
         VcpOperations.Refresh(device, new[] { row });
         Assert.Equal(0, device.Writes);
-        Assert.Equal(73u, row.Value);
+        Assert.Equal(0u, row.Value);
         Assert.Equal(20u, row.GuardValue);
     }
     [Fact]
-    public async Task CheckingGuardCapturesCurrentHardwareRatherThanEditedValue()
+    public async Task CheckingGuardUsesAnExplicitManualTargetWithoutWriting()
     {
         var device = new Device();
         var row = new VcpSetting { Code = "12", Value = 1 };
@@ -68,8 +68,8 @@ public class HardwareInteractionTests
         device.Current = 64;
         await vm.SetGuardAsync(row, true);
         Assert.True(row.IsGuarded);
-        Assert.Equal(64u, row.GuardValue);
-        Assert.Equal(64u, row.Value);
+        Assert.Equal(5u, row.GuardValue);
+        Assert.Equal(5u, row.Value);
         Assert.Equal(0, device.Writes);
         int reads = device.Reads;
         await vm.SetGuardAsync(row, false);
@@ -140,6 +140,6 @@ public class HardwareInteractionTests
         var setting = HardwareStore.ReadSetting(xml);
         Assert.Equal(armed, setting.IsGuarded);
         Assert.False(setting.HasReading);
-        Assert.Equal("", setting.EditableValue);
+        Assert.Equal(armed ? "0" : "", setting.EditableValue);
     }
 }

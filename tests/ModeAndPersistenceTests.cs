@@ -51,11 +51,12 @@ public class ModeAndPersistenceTests
         var first = Assert.Single(HardwareStore.Read(a));
         Assert.True(first.IsGuarded);
         Assert.False(first.HasReading);
-        Assert.Equal("", first.EditableValue);
+        Assert.Equal("80", first.EditableValue);
         Assert.Equal(80u, first.GuardValue);
         Assert.False(Assert.Single(HardwareStore.Read(b)).IsGuarded);
         Assert.Equal("a.icc", HardwareStore.HdrProfile(a));
         Assert.Equal("b.icc", HardwareStore.HdrProfile(b));
+        first.IsGuarded = false;
         first.Code = "16";
         HardwareStore.Save(a, new[] { first });
         Assert.False(Assert.Single(HardwareStore.Read(a)).IsGuarded);

@@ -2,6 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading.Tasks;
 using System.Linq;
 using System.Threading;
 using System.Windows;
@@ -23,8 +26,9 @@ internal static class Program
     {
         public uint Current = 73;
         public int Writes;
+        public bool Available = true;
         public string Capabilities => "(vcp(10 12))";
-        public bool Read(byte code, out uint value, out uint maximum) { value = Current; maximum = 100; return true; }
+        public bool Read(byte code, out uint value, out uint maximum) { value = Current; maximum = 100; return Available; }
         public void Write(byte code, uint value) { Writes++; Current = value; }
         public void Dispose() { }
     }
@@ -53,6 +57,44 @@ internal static class Program
         Require(grid.Columns[index].Header is string text && text == L.Get(key), "Header must be a translated string: " + key);
     private static void Invoke(Button button) => ((IInvokeProvider)new ButtonAutomationPeer(button).GetPattern(PatternInterface.Invoke)).Invoke();
     private static void Toggle(CheckBox box) => ((IToggleProvider)new CheckBoxAutomationPeer(box).GetPattern(PatternInterface.Toggle)).Toggle();
+    private delegate bool WindowCallback(IntPtr window, IntPtr data);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindow(string className, string title);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr window, StringBuilder text, int count);
+    [DllImport("user32.dll")] private static extern bool EnumChildWindows(IntPtr parent, WindowCallback callback, IntPtr data);
+    [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
+    private static Task<string> DismissGuardMessage(string title) => Task.Run(() =>
+    {
+        var until = DateTime.UtcNow.AddSeconds(8);
+        while (DateTime.UtcNow < until)
+        {
+            var dialog = FindWindow("#32770", title);
+            if (dialog != IntPtr.Zero)
+            {
+                var parts = new List<string>();
+                try
+                {
+                    EnumChildWindows(dialog, (window, data) =>
+                    {
+                        var text = new StringBuilder(2048); GetWindowText(window, text, text.Capacity);
+                        parts.Add(text.ToString()); return true;
+                    }, IntPtr.Zero);
+                    return string.Join("\n", parts);
+                }
+                finally { PostMessage(dialog, 0x0111, new IntPtr(1), IntPtr.Zero); }
+            }
+            Thread.Sleep(20);
+        }
+        return null;
+    });
+    private static void CheckEditorsLocked(DataGrid grid, VcpSetting row)
+    {
+        Require(!row.CanEdit && !row.CanApply, "Guarded row must disable editing and Apply.");
+        for (int column = 0; column < 3; column++)
+        {
+            grid.CurrentCell = new DataGridCellInfo(row, grid.Columns[column]); grid.Focus();
+            Require(!grid.BeginEdit(), "Name, VCP Hex and Value must reject editing while guarded.");
+        }
+    }
     private static void Screenshot(Window window, string name)
     {
         window.UpdateLayout();
@@ -103,6 +145,8 @@ internal static class Program
                 device.Current = 70;
                 Toggle(check); WaitUntil(() => !hardware.IsBusy && rows[0].IsGuarded);
                 Require(rows[0].GuardValue == 70 && device.Writes == 0, "One toggle must capture the live value without writing.");
+                CheckEditorsLocked(grid, rows[0]);
+                Require(!((Button)advanced.FindName("ApplyVcpButton")).IsEnabled, "Guarded Apply must be disabled.");
                 Toggle(check); WaitUntil(() => !hardware.IsBusy && !rows[0].IsGuarded);
                 Require(device.Writes == 0, "Unchecking Guard must not write hardware.");
                 rows[0].EditableValue = "60";
@@ -113,6 +157,25 @@ internal static class Program
                 Invoke((Button)advanced.FindName("RefreshVcpButton"));
                 WaitUntil(() => !hardware.IsBusy && rows[0].Value == 57);
                 Require(device.Writes == 1, "Refresh must never write.");
+                device.Available = false;
+                Invoke((Button)advanced.FindName("RefreshVcpButton"));
+                WaitUntil(() => !hardware.IsBusy && !rows[0].IsReady);
+                Require(!check.IsEnabled && !rows[0].CanToggleGuard, "Non-ready Guard must be disabled.");
+                var popup = DismissGuardMessage(L.Get("Guard"));
+                check.SetCurrentValue(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty, true);
+                WaitUntil(() => popup.IsCompleted);
+                Require(popup.Result != null && popup.Result.Contains(L.Get(VcpSetting.GuardNotReadyKey)), "A forced non-ready guard must show translated recovery instructions.");
+                Require(!rows[0].IsGuarded && check.IsChecked == false, "Rejected Guard must reset its checkbox.");
+                rows[0].EditableValue = "55"; Pump();
+                Require(check.IsEnabled, "A valid manual value must enable Guard.");
+                Toggle(check); WaitUntil(() => !hardware.IsBusy && rows[0].IsGuarded);
+                Require(rows[0].GuardValue == 55 && device.Writes == 1, "Manual Guard must capture the target without writing.");
+                CheckEditorsLocked(grid, rows[0]);
+                Toggle(check); WaitUntil(() => !hardware.IsBusy && !rows[0].IsGuarded);
+                Require(rows[0].CanEdit, "Unchecking Guard must unlock the row.");
+                device.Available = true;
+                Invoke((Button)advanced.FindName("RefreshVcpButton"));
+                WaitUntil(() => !hardware.IsBusy && rows[0].HasReading);
                 Screenshot(advanced, "advanced-" + language);
                 Screenshot(main, "main-" + language);
                 var vm = (AdvancedViewModel)advanced.DataContext;

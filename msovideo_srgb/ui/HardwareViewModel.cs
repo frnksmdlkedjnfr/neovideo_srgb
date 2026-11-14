@@ -46,10 +46,18 @@ namespace msovideo_srgb
         public void Save() => save(display.DevicePath, Values);
         public Task RefreshAsync() => Execute("read", null);
         public Task ApplyAsync(VcpSetting row) => Execute("write", row);
-        public Task SetGuardAsync(VcpSetting row, bool enabled) => Execute(enabled ? "guard" : "unguard", row);
-        private async Task Execute(string action, VcpSetting row)
+        public Task<bool> SetGuardAsync(VcpSetting row, bool enabled)
         {
-            if (IsBusy || (action != "read" && (row == null || !Values.Contains(row)))) return;
+            if (enabled && row != null && !row.IsReady)
+            {
+                Status = L.Get(VcpSetting.GuardNotReadyKey); Notify();
+                return Task.FromResult(false);
+            }
+            return Execute(enabled ? "guard" : "unguard", row);
+        }
+        private async Task<bool> Execute(string action, VcpSetting row)
+        {
+            if (IsBusy || (action != "read" && (row == null || !Values.Contains(row)))) return false;
             IsBusy = true; Notify();
             var snapshot = Values.Select(v => v.Copy()).ToList();
             int index = row == null ? -1 : Values.IndexOf(row);
@@ -63,6 +71,7 @@ namespace msovideo_srgb
                     await Task.Run(() =>
                     {
                         if (action == "unguard") snapshot[index].IsGuarded = false;
+                        else if (action == "guard" && snapshot[index].HasManualValue) VcpOperations.CaptureGuard(null, snapshot[index]);
                         else using (var device = open(display))
                         {
                             if (action == "read") VcpOperations.Refresh(device, snapshot);
@@ -76,16 +85,21 @@ namespace msovideo_srgb
                     if ((action == "read" || action == "guard") && snapshot.Any(v => v.HasReading)) Baselines.Add(display.DevicePath);
                 }
                 finally { Bus.Release(); }
-                for (int i = 0; i < Values.Count; i++)
-                {
-                    Values[i].Value = snapshot[i].Value; Values[i].Maximum = snapshot[i].Maximum;
-                    Values[i].IsSupported = snapshot[i].IsSupported; Values[i].HasReading = snapshot[i].HasReading;
-                    Values[i].Status = snapshot[i].Status;
-                    Values[i].GuardValue = snapshot[i].GuardValue; Values[i].IsGuarded = snapshot[i].IsGuarded;
-                }
+                for (int i = 0; i < Values.Count; i++) Values[i].ApplyState(snapshot[i]);
                 Status = L.Get(action == "read" ? "Current monitor values recorded" : "Completed");
+                return true;
             }
-            catch (Exception e) { Status = L.Get("DDC/CI operation failed") + ": " + e.Message; }
+            catch (Exception e)
+            {
+                if (action == "guard" && !snapshot[index].IsGuarded)
+                {
+                    snapshot[index].RejectReading();
+                    row.ApplyState(snapshot[index]);
+                }
+                if (action == "read") foreach (var value in Values) value.RejectReading();
+                Status = L.Get("DDC/CI operation failed") + ": " + e.Message;
+                return false;
+            }
             finally { IsBusy = false; Notify(); }
         }
         public void Add()

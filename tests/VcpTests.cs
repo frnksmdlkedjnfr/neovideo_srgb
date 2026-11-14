@@ -24,11 +24,14 @@ public class VcpTests
     [InlineData("100")] [InlineData("-1")] [InlineData("gg")] [InlineData("")]
     public void InvalidVcpCodesAreRejected(string input) => Assert.Throws<ArgumentException>(() => VcpSetting.ParseCode(input));
     [Fact]
-    public void ChangingCodeDisarmsGuard()
+    public void ChangingCodeRequiresDisablingGuard()
     {
         var row = new VcpSetting { Code = "10", IsGuarded = true, IsSupported = true };
+        Assert.Throws<InvalidOperationException>(() => row.Code = "12");
+        Assert.True(row.IsGuarded);
+        Assert.Equal("10", row.Code);
+        row.IsGuarded = false;
         row.Code = "12";
-        Assert.False(row.IsGuarded);
         Assert.False(row.IsSupported);
     }
     [Fact]

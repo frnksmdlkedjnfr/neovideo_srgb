@@ -43,12 +43,23 @@ namespace msovideo_srgb
                 && !HasValidationErrors(VcpGrid) && VcpGrid.SelectedItem is VcpSetting value)
                 await _viewModel.Hardware.ApplyAsync(value);
         }
+        private void VcpGrid_BeginningEdit(object sender, DataGridBeginningEditEventArgs e)
+        {
+            if (e.Row.Item is VcpSetting row && row.IsGuarded) e.Cancel = true;
+        }
         private async void VcpGuard_Changed(object sender, RoutedEventArgs e)
         {
             if (!(sender is CheckBox box) || !(box.DataContext is VcpSetting row) || (box.IsChecked == true) == row.IsGuarded) return;
-            await _viewModel.Hardware.SetGuardAsync(row, box.IsChecked == true);
+            bool enabling = box.IsChecked == true;
+            bool valid = !enabling || (VcpGrid.CommitEdit(DataGridEditingUnit.Cell, true)
+                && VcpGrid.CommitEdit(DataGridEditingUnit.Row, true) && !HasValidationErrors(VcpGrid));
+            bool accepted = valid && await _viewModel.Hardware.SetGuardAsync(row, enabling);
             await box.Dispatcher.InvokeAsync(() =>
-                box.GetBindingExpression(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty)?.UpdateTarget());
+            {
+                box.GetBindingExpression(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty)?.UpdateTarget();
+                if (enabling && !accepted && (!valid || !row.IsReady))
+                    MessageBox.Show(this, L.Get(VcpSetting.GuardNotReadyKey), L.Get("Guard"), MessageBoxButton.OK, MessageBoxImage.Information);
+            });
         }
         private void VcpAdd_Click(object sender, RoutedEventArgs e) => _viewModel.Hardware.Add();
         private async void VcpRemove_Click(object sender, RoutedEventArgs e)
