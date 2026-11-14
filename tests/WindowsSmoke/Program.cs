@@ -19,7 +19,9 @@ internal static class Program
         try
         {
             var app = new SmokeApp { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-            app.InitializeComponent();
+            // Compiled App.xaml requires the exact App type. The harness suppresses
+            // automatic startup and supplies the one shared converter explicitly.
+            app.Resources["BooleanToVisibilityConverter"] = new System.Windows.Controls.BooleanToVisibilityConverter();
             app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
             Config.Load();
             foreach (string language in new[] { "en", "zh-Hans", "zh-Hant" })
