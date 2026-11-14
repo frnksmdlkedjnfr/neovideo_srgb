@@ -2,16 +2,23 @@ using System;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Threading;
+using System.Linq;
 using msovideo_srgb;
 
 internal static class Program
 {
+    private sealed class SmokeApp : App
+    {
+        // Window tests control startup explicitly; do not launch a second main window
+        // when the dispatcher first processes Application's deferred startup callback.
+        protected override void OnStartup(StartupEventArgs e) { }
+    }
     [STAThread]
     private static int Main()
     {
         try
         {
-            var app = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            var app = new SmokeApp { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             app.InitializeComponent();
             app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
             Config.Load();
@@ -36,6 +43,12 @@ internal static class Program
             var rule = new RangeRule { Min = 0, Max = 1 };
             if (!rule.Validate("0.3290", CultureInfo.InvariantCulture).IsValid || rule.Validate("NaN", CultureInfo.InvariantCulture).IsValid)
                 throw new Exception("Coordinate validation regression.");
+            var main = new MainWindow();
+            app.MainWindow = main;
+            main.Show(); main.UpdateLayout();
+            main.Close();
+            if (main.IsVisible || main.WindowState != WindowState.Minimized || !app.Windows.Cast<Window>().Contains(main))
+                throw new Exception("Close must retain the main window in the tray.");
             app.Shutdown();
             Console.WriteLine("WPF resource, window, language and white point smoke checks passed.");
             return 0;

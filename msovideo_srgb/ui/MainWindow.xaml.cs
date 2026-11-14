@@ -355,7 +355,7 @@ namespace msovideo_srgb
             var notifyIcon = new NotifyIcon
             {
                 Text = "Yesvideo sRGB",
-                Icon = new System.Drawing.Icon(Application.GetResourceStream(new Uri("pack://application:,,,/icon.ico")).Stream),
+                Icon = new System.Drawing.Icon(Application.GetResourceStream(new Uri("pack://application:,,,/yesvideo_srgb;component/icon.ico")).Stream),
                 Visible = true
             };
 
