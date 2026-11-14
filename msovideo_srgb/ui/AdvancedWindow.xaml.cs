@@ -58,7 +58,7 @@ namespace msovideo_srgb
             {
                 box.GetBindingExpression(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty)?.UpdateTarget();
                 if (enabling && !accepted && (!valid || !row.IsReady))
-                    MessageBox.Show(this, L.Get(VcpSetting.GuardNotReadyKey), L.Get("Guard"), MessageBoxButton.OK, MessageBoxImage.Information);
+                    new MessageWindow { Owner = this, Title = L.Get("Guard"), Message = L.Get(VcpSetting.GuardNotReadyKey) }.ShowDialog();
             });
         }
         private void VcpAdd_Click(object sender, RoutedEventArgs e) => _viewModel.Hardware.Add();

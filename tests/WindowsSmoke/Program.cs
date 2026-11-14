@@ -2,8 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
-using System.Runtime.InteropServices;
-using System.Text;
 using System.Threading.Tasks;
 using System.Linq;
 using System.Threading;
@@ -57,35 +55,29 @@ internal static class Program
         Require(grid.Columns[index].Header is string text && text == L.Get(key), "Header must be a translated string: " + key);
     private static void Invoke(Button button) => ((IInvokeProvider)new ButtonAutomationPeer(button).GetPattern(PatternInterface.Invoke)).Invoke();
     private static void Toggle(CheckBox box) => ((IToggleProvider)new CheckBoxAutomationPeer(box).GetPattern(PatternInterface.Toggle)).Toggle();
-    private delegate bool WindowCallback(IntPtr window, IntPtr data);
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindow(string className, string title);
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr window, StringBuilder text, int count);
-    [DllImport("user32.dll")] private static extern bool EnumChildWindows(IntPtr parent, WindowCallback callback, IntPtr data);
-    [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
-    private static Task<string> DismissGuardMessage(string title) => Task.Run(() =>
+    private static Task<string> DismissGuardMessage(string title, string language)
     {
+        var completion = new TaskCompletionSource<string>();
         var until = DateTime.UtcNow.AddSeconds(8);
-        while (DateTime.UtcNow < until)
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(30) };
+        timer.Tick += (sender, args) =>
         {
-            var dialog = FindWindow("#32770", title);
-            if (dialog != IntPtr.Zero)
+            var dialog = Application.Current.Windows.OfType<MessageWindow>().FirstOrDefault(w => w.IsVisible && w.Title == title);
+            if (dialog != null)
             {
-                var parts = new List<string>();
-                try
-                {
-                    EnumChildWindows(dialog, (window, data) =>
-                    {
-                        var text = new StringBuilder(2048); GetWindowText(window, text, text.Capacity);
-                        parts.Add(text.ToString()); return true;
-                    }, IntPtr.Zero);
-                    return string.Join("\n", parts);
-                }
-                finally { PostMessage(dialog, 0x0111, new IntPtr(1), IntPtr.Zero); }
+                timer.Stop();
+                string text = dialog.Message;
+                Screenshot(dialog, "guard-warning-" + language);
+                dialog.Close(); completion.SetResult(text);
             }
-            Thread.Sleep(20);
-        }
-        return null;
-    });
+            else if (DateTime.UtcNow > until)
+            {
+                timer.Stop(); completion.SetException(new Exception("Guard recovery dialog did not appear."));
+            }
+        };
+        timer.Start();
+        return completion.Task;
+    }
     private static void CheckEditorsLocked(DataGrid grid, VcpSetting row)
     {
         Require(!row.CanEdit && !row.CanApply, "Guarded row must disable editing and Apply.");
@@ -142,6 +134,7 @@ internal static class Program
                 Require(!Descendants<Button>(advanced).Any(b => b.Content?.ToString().StartsWith("System.Windows.") == true), "A button displays an expression object.");
                 grid.SelectedItem = rows[0]; grid.ScrollIntoView(rows[0]); grid.BringIntoView(); advanced.UpdateLayout(); Pump();
                 var check = Descendants<CheckBox>(grid).First(b => b.Name == "GuardCheckBox" && b.DataContext == rows[0]);
+                Console.WriteLine("Checking native guard and edit locks.");
                 device.Current = 70;
                 Toggle(check); WaitUntil(() => !hardware.IsBusy && rows[0].IsGuarded);
                 Require(rows[0].GuardValue == 70 && device.Writes == 0, "One toggle must capture the live value without writing.");
@@ -157,15 +150,17 @@ internal static class Program
                 Invoke((Button)advanced.FindName("RefreshVcpButton"));
                 WaitUntil(() => !hardware.IsBusy && rows[0].Value == 57);
                 Require(device.Writes == 1, "Refresh must never write.");
+                Console.WriteLine("Checking unavailable control and recovery dialog.");
                 device.Available = false;
                 Invoke((Button)advanced.FindName("RefreshVcpButton"));
                 WaitUntil(() => !hardware.IsBusy && !rows[0].IsReady);
                 Require(!check.IsEnabled && !rows[0].CanToggleGuard, "Non-ready Guard must be disabled.");
-                var popup = DismissGuardMessage(L.Get("Guard"));
+                var popup = DismissGuardMessage(L.Get("Guard"), language);
                 check.SetCurrentValue(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty, true);
                 WaitUntil(() => popup.IsCompleted);
                 Require(popup.Result != null && popup.Result.Contains(L.Get(VcpSetting.GuardNotReadyKey)), "A forced non-ready guard must show translated recovery instructions.");
                 Require(!rows[0].IsGuarded && check.IsChecked == false, "Rejected Guard must reset its checkbox.");
+                Console.WriteLine("Checking manual guard and edit locks.");
                 rows[0].EditableValue = "55"; Pump();
                 Require(check.IsEnabled, "A valid manual value must enable Guard.");
                 Toggle(check); WaitUntil(() => !hardware.IsBusy && rows[0].IsGuarded);
