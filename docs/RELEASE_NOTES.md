@@ -1,12 +1,12 @@
-# yesvideo_srgb v1.0.0
+# yesvideo_srgb v1.0.1
 
-基于 guzenco/msovideo_srgb 的 `9e0c9650bba1f7a5f5265c54afaa0b5115058652`。
+修正 v1.0.0 的界面、本地化和 DDC/CI 交互问题。
 
-- HDR 下暂停 SDR clamp，返回 SDR 后恢复；Windows HDR 配置回读及文件内容核验。
-- 自定义白点蓝/黄、绿/洋红滑块、xy 联动、色温估算及 SDR 预览。
-- DDC/CI 亮度、对比度、RGB 与自定义 VCP 控制，范围检查及写入回读。
-- 按显示事件触发的 VCP 守护，显示器重连时重新定位，空闲时不轮询。
-- 关闭按钮收起到托盘，托盘显示/退出；简体中文、繁體中文与英语。
-- NVAPI `-104` 的受控 MHC2 回退、多屏共享源保护及输入/通知修复。
+- 高级窗口采用约 520 像素的固定初始宽度与纵向滚动，避免表格和长资源文字撑大窗口。
+- 修复模板按钮显示 `System.Windows.ResourceReferenceExpression`；主界面的 Name、Mode、Status 等表头随语言实时更新。
+- 启动和打开高级页面时只读检测并记录显示器当前数值，保留自动检测按钮用于刷新。未读取的数值显示为空，不再把初始零值当成当前值。
+- 移除 Select、Max 和逐行设置空列。保留明确的“应用数值”按钮，只写入选中行；隐藏 Max 后仍检查范围。
+- Guard（守护）复选框可单击启用/停用。勾选时读取当前实际值作为目标，不写入；取消后停止守护。移除底部守护/解除守护按钮。
+- 升级默认解除旧版守护状态，请核实实际值后重新选择需要守护的项目。
 
-Windows x64 / .NET Framework 4.8。请解压到可写目录。硬件更改立即生效；HDR 文件需由用户为相应显示器指定。目标 GPU、HDR 和 DDC/CI 仍需实际硬件验收，详见附带的 KNOWN_ISSUES.md 与 VALIDATION.md。
+包含 Windows x64 程序、源码、完整 Git 历史及 SHA-256 校验文件。需要 .NET Framework 4.8。真实 HDR、GPU 与显示器 DDC/CI 兼容性仍需目标电脑验收。

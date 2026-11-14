@@ -1,4 +1,4 @@
-﻿using Microsoft.Win32;
+using Microsoft.Win32;
 using System;
 using System.Linq;
 using System.Windows;
@@ -419,7 +419,7 @@ namespace msovideo_srgb
 
         private void ReapplyMonitorSettings()
         {
-            _viewModel.ReapplyAll();
+            _viewModel.ReapplyAll(checkHardware: true);
         }
     }
 }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
@@ -9,22 +10,46 @@ namespace msovideo_srgb
 {
     public class HardwareViewModel : INotifyPropertyChanged
     {
-        // Serialize DDC transactions across monitors and event-triggered guard operations.
         public static readonly SemaphoreSlim Bus = new SemaphoreSlim(1, 1);
+        private static readonly HashSet<string> Baselines = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private readonly Display display;
+        private readonly Func<Display, IVcpDevice> open;
+        private readonly Action<string, IEnumerable<VcpSetting>> save;
         public event PropertyChangedEventHandler PropertyChanged;
         public ObservableCollection<VcpSetting> Values { get; }
         public bool IsBusy { get; private set; }
         public string Status { get; private set; }
-        public HardwareViewModel(Display value)
+        public HardwareViewModel(Display value, Func<Display, IVcpDevice> factory = null,
+            IEnumerable<VcpSetting> initial = null, Action<string, IEnumerable<VcpSetting>> persist = null)
         {
             display = value;
-            Values = new ObservableCollection<VcpSetting>(HardwareStore.Read(value.DevicePath));
+            open = factory ?? (d => DdcMonitor.Open(d));
+            save = persist ?? HardwareStore.Save;
+            Values = new ObservableCollection<VcpSetting>(initial ?? HardwareStore.Read(value.DevicePath));
+            foreach (var row in Values) row.PropertyChanged += RowChanged;
+            Values.CollectionChanged += (s, e) =>
+            {
+                if (e.OldItems != null) foreach (VcpSetting row in e.OldItems) row.PropertyChanged -= RowChanged;
+                if (e.NewItems != null) foreach (VcpSetting row in e.NewItems) row.PropertyChanged += RowChanged;
+            };
         }
-        public void Save() => HardwareStore.Save(display.DevicePath, Values);
-        public async Task Run(string action, VcpSetting row = null)
+        private async void RowChanged(object sender, PropertyChangedEventArgs e)
         {
-            if (IsBusy) return;
+            if (e.PropertyName != nameof(VcpSetting.Code)) return;
+            try
+            {
+                await Bus.WaitAsync();
+                try { Save(); } finally { Bus.Release(); }
+            }
+            catch (Exception error) { Status = L.Get("DDC/CI operation failed") + ": " + error.Message; Notify(); }
+        }
+        public void Save() => save(display.DevicePath, Values);
+        public Task RefreshAsync() => Execute("read", null);
+        public Task ApplyAsync(VcpSetting row) => Execute("write", row);
+        public Task SetGuardAsync(VcpSetting row, bool enabled) => Execute(enabled ? "guard" : "unguard", row);
+        private async Task Execute(string action, VcpSetting row)
+        {
+            if (IsBusy || (action != "read" && (row == null || !Values.Contains(row)))) return;
             IsBusy = true; Notify();
             var snapshot = Values.Select(v => v.Copy()).ToList();
             int index = row == null ? -1 : Values.IndexOf(row);
@@ -37,42 +62,28 @@ namespace msovideo_srgb
                 {
                     await Task.Run(() =>
                     {
-                        using (var device = DdcMonitor.Open(display))
+                        if (action == "unguard") snapshot[index].IsGuarded = false;
+                        else using (var device = open(display))
                         {
-                            var advertised = action == "scan" ? VcpCapabilities.Parse(device.Capabilities) : null;
-                            foreach (var entry in snapshot)
-                            {
-                                if (action == "write" && entry != snapshot[index]) continue;
-                                if (action == "guard" && !entry.IsSelected) continue;
-                                if (action == "scan" && advertised.Count > 0 && !advertised.Contains(entry.CodeByte))
-                                { entry.IsSupported = false; entry.Status = L.Get("Not advertised"); continue; }
-                                entry.IsSupported = device.Read(entry.CodeByte, out uint value, out uint maximum);
-                                if (!entry.IsSupported) { entry.Status = L.Get("Unavailable"); continue; }
-                                entry.Maximum = maximum;
-                                if (action == "write")
-                                {
-                                    device.Write(entry.CodeByte, entry.Value);
-                                    if (!device.Read(entry.CodeByte, out value, out maximum) || value != entry.Value)
-                                        throw new InvalidOperationException("VCP read-back does not match the requested value.");
-                                    // Deliberate user adjustments become the new guarded target.
-                                    if (entry.IsGuarded) entry.GuardValue = value;
-                                }
-                                entry.Value = value;
-                                if (action == "guard") { entry.GuardValue = value; entry.IsGuarded = true; }
-                                entry.Status = L.Get("Ready");
-                            }
+                            if (action == "read") VcpOperations.Refresh(device, snapshot);
+                            else if (action == "guard") VcpOperations.CaptureGuard(device, snapshot[index]);
+                            else if (action == "write") VcpOperations.Apply(device, snapshot[index]);
                         }
                     });
+                    // Keep storage changes inside the same gate as background guard
+                    // writes, so an unchecked guard cannot be restored by stale work.
+                    save(display.DevicePath, snapshot);
+                    if ((action == "read" || action == "guard") && snapshot.Any(v => v.HasReading)) Baselines.Add(display.DevicePath);
                 }
                 finally { Bus.Release(); }
                 for (int i = 0; i < Values.Count; i++)
                 {
                     Values[i].Value = snapshot[i].Value; Values[i].Maximum = snapshot[i].Maximum;
-                    Values[i].IsSupported = snapshot[i].IsSupported; Values[i].Status = snapshot[i].Status;
+                    Values[i].IsSupported = snapshot[i].IsSupported; Values[i].HasReading = snapshot[i].HasReading;
+                    Values[i].Status = snapshot[i].Status;
                     Values[i].GuardValue = snapshot[i].GuardValue; Values[i].IsGuarded = snapshot[i].IsGuarded;
                 }
-                Save();
-                Status = L.Get("Completed");
+                Status = L.Get(action == "read" ? "Current monitor values recorded" : "Completed");
             }
             catch (Exception e) { Status = L.Get("DDC/CI operation failed") + ": " + e.Message; }
             finally { IsBusy = false; Notify(); }
@@ -83,31 +94,61 @@ namespace msovideo_srgb
             for (int i = 0; i <= 255; i++)
                 if (!Values.Any(v => v.CodeByte == i)) { Values.Add(new VcpSetting { Name = "VCP", Code = i.ToString("X2") }); break; }
         }
-        public void Unguard()
+        public async Task RemoveAsync(VcpSetting row)
         {
-            foreach (var value in Values.Where(v => v.IsSelected)) value.IsGuarded = false;
-            Save();
+            if (IsBusy || row == null) return;
+            IsBusy = true; Notify();
+            try
+            {
+                await Bus.WaitAsync();
+                try { Values.Remove(row); Save(); } finally { Bus.Release(); }
+            }
+            catch (Exception error) { Status = L.Get("DDC/CI operation failed") + ": " + error.Message; }
+            finally { IsBusy = false; Notify(); }
+        }
+        public static async Task RecordInitialReadings(Display display)
+        {
+            await Bus.WaitAsync();
+            try
+            {
+                var values = HardwareStore.Read(display.DevicePath);
+                await Task.Run(() => { using (var device = DdcMonitor.Open(display)) VcpOperations.Refresh(device, values); });
+                HardwareStore.Save(display.DevicePath, values);
+                if (values.Any(v => v.HasReading)) Baselines.Add(display.DevicePath);
+            }
+            finally { Bus.Release(); }
         }
         public static async Task<string> Restore(Display display, CancellationToken cancellation)
         {
             await Bus.WaitAsync(cancellation);
             try
             {
-                var guarded = HardwareStore.Read(display.DevicePath).Where(v => v.IsGuarded).ToArray();
+                var values = HardwareStore.Read(display.DevicePath);
+                var guarded = values.Where(v => v.IsGuarded).ToArray();
                 if (guarded.Length == 0) return null;
+                bool needsBaseline = !Baselines.Contains(display.DevicePath);
                 await Task.Run(() =>
                 {
                     cancellation.ThrowIfCancellationRequested();
-                    var failures = new System.Collections.Generic.List<Exception>();
+                    var failures = new List<Exception>();
                     using (var device = DdcMonitor.Open(display))
-                        foreach (var value in guarded)
+                    {
+                        if (needsBaseline) VcpOperations.Refresh(device, values);
+                        else foreach (var value in guarded)
                         {
                             cancellation.ThrowIfCancellationRequested();
                             try { VcpGuard.Restore(device, value); }
                             catch (Exception e) { failures.Add(new InvalidOperationException(value.Name + ": " + e.Message, e)); }
                         }
+                    }
                     if (failures.Count > 0) throw new AggregateException(failures);
                 }, cancellation);
+                if (needsBaseline)
+                {
+                    HardwareStore.Save(display.DevicePath, values);
+                    if (values.Any(v => v.HasReading)) Baselines.Add(display.DevicePath);
+                    return L.Get("Current monitor values recorded");
+                }
                 return L.Get("Guard values verified");
             }
             finally { Bus.Release(); }

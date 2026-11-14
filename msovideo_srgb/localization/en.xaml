@@ -43,7 +43,7 @@
   <sys:String x:Key="Green gain">Green gain</sys:String>
   <sys:String x:Key="Green ← → Magenta">Green ← → Magenta</sys:String>
   <sys:String x:Key="Guard Selected Value(s)">Guard Selected Value(s)</sys:String>
-  <sys:String x:Key="Guard checks on startup, wake, reconnect and unlock; no continuous polling">Guard checks on startup, wake, reconnect and unlock; no continuous polling</sys:String>
+  <sys:String x:Key="Guard checks on startup, wake, reconnect and unlock; no continuous polling">Guard checks on wake, reconnect and unlock; startup only reads</sys:String>
   <sys:String x:Key="Guarded">Guarded</sys:String>
   <sys:String x:Key="HDR is active - cannot clamp">HDR is active - cannot clamp</sys:String>
   <sys:String x:Key="HDR or ACM is active - cannot clamp">HDR or ACM is active - cannot clamp</sys:String>
@@ -139,4 +139,9 @@
   <sys:String x:Key="SpatialStatic2x2">SpatialStatic2x2</sys:String>
   <sys:String x:Key="Round">Round</sys:String>
   <sys:String x:Key="Truncation">Truncation</sys:String>
+  <sys:String x:Key="Guard">Guard</sys:String>
+  <sys:String x:Key="Read monitor values first">Read monitor values first</sys:String>
+  <sys:String x:Key="Current monitor values recorded">Current monitor values recorded</sys:String>
+  <sys:String x:Key="Read first; Apply value writes only the selected row">Read first; Apply value writes only the selected row</sys:String>
+  <sys:String x:Key="Apply value">Apply value</sys:String>
 </ResourceDictionary>

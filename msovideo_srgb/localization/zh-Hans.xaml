@@ -43,7 +43,7 @@
   <sys:String x:Key="Green gain">绿色增益</sys:String>
   <sys:String x:Key="Green ← → Magenta">绿 ← → 洋红</sys:String>
   <sys:String x:Key="Guard Selected Value(s)">守护所选数值</sys:String>
-  <sys:String x:Key="Guard checks on startup, wake, reconnect and unlock; no continuous polling">仅在启动、唤醒、重连和解锁时检查守护值，不持续轮询</sys:String>
+  <sys:String x:Key="Guard checks on startup, wake, reconnect and unlock; no continuous polling">启动时只读取；守护仅在唤醒、重连、解锁等事件后检查，不持续轮询</sys:String>
   <sys:String x:Key="Guarded">已守护</sys:String>
   <sys:String x:Key="HDR is active - cannot clamp">HDR 已启用，色域限制已暂停</sys:String>
   <sys:String x:Key="HDR or ACM is active - cannot clamp">HDR 或 ACM 已启用，色域限制已暂停</sys:String>
@@ -139,4 +139,9 @@
   <sys:String x:Key="SpatialStatic2x2">静态空间抖色 2×2</sys:String>
   <sys:String x:Key="Round">取整</sys:String>
   <sys:String x:Key="Truncation">截断</sys:String>
+  <sys:String x:Key="Guard">守护</sys:String>
+  <sys:String x:Key="Read monitor values first">请先读取显示器当前数值</sys:String>
+  <sys:String x:Key="Current monitor values recorded">已读取并记录显示器当前数值</sys:String>
+  <sys:String x:Key="Read first; Apply value writes only the selected row">打开时只读取；点击“应用数值”才写入所选行</sys:String>
+  <sys:String x:Key="Apply value">应用数值</sys:String>
 </ResourceDictionary>

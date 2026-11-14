@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
@@ -131,10 +131,10 @@ namespace msovideo_srgb
             throw new NotSupportedException();
         }
 
-        public AdvancedViewModel(MonitorData monitor)
+        public AdvancedViewModel(MonitorData monitor, HardwareViewModel hardware = null)
         {
             _monitor = monitor;
-            Hardware = new HardwareViewModel(monitor.Display);
+            Hardware = hardware ?? new HardwareViewModel(monitor.Display);
             windowsHdrProfile = monitor.WindowsHdrProfile;
             monitor.PropertyChanged += MonitorPropertyChanged;
 

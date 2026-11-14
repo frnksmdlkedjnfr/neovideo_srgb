@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 using System.Linq;
 using System;
@@ -9,11 +9,12 @@ namespace msovideo_srgb
     {
         private AdvancedViewModel _viewModel;
 
-        public AdvancedWindow(MonitorData monitor)
+        public AdvancedWindow(MonitorData monitor, HardwareViewModel hardware = null)
         {
-            _viewModel = new AdvancedViewModel(monitor);
+            _viewModel = new AdvancedViewModel(monitor, hardware);
             DataContext = _viewModel;
             InitializeComponent();
+            Loaded += async (s, e) => await _viewModel.Hardware.RefreshAsync();
             Closed += (s, e) => _viewModel.EndPreview(DialogResult == true);
             Closing += (s, e) => { if (_viewModel.Hardware.IsBusy) e.Cancel = true; };
         }
@@ -30,22 +31,29 @@ namespace msovideo_srgb
             var profile = BrowseProfiles();
             if (profile != null) _viewModel.WindowsHdrProfile = profile;
         }
-        private async void VcpScan_Click(object sender, RoutedEventArgs e) => await _viewModel.Hardware.Run("scan");
+        private async void VcpScan_Click(object sender, RoutedEventArgs e)
+        {
+            VcpGrid.CancelEdit(DataGridEditingUnit.Cell);
+            VcpGrid.CancelEdit(DataGridEditingUnit.Row);
+            await _viewModel.Hardware.RefreshAsync();
+        }
         private async void VcpSet_Click(object sender, RoutedEventArgs e)
         {
-            if (!HasValidationErrors(VcpGrid) && ((FrameworkElement)sender).DataContext is VcpSetting value)
-                await _viewModel.Hardware.Run("write", value);
+            if (VcpGrid.CommitEdit(DataGridEditingUnit.Cell, true) && VcpGrid.CommitEdit(DataGridEditingUnit.Row, true)
+                && !HasValidationErrors(VcpGrid) && VcpGrid.SelectedItem is VcpSetting value)
+                await _viewModel.Hardware.ApplyAsync(value);
         }
-        private async void VcpGuard_Click(object sender, RoutedEventArgs e)
+        private async void VcpGuard_Changed(object sender, RoutedEventArgs e)
         {
-            if (!HasValidationErrors(VcpGrid)) await _viewModel.Hardware.Run("guard");
+            if (!(sender is CheckBox box) || !(box.DataContext is VcpSetting row) || (box.IsChecked == true) == row.IsGuarded) return;
+            await _viewModel.Hardware.SetGuardAsync(row, box.IsChecked == true);
+            box.GetBindingExpression(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty)?.UpdateTarget();
         }
-        private void VcpUnguard_Click(object sender, RoutedEventArgs e) => _viewModel.Hardware.Unguard();
         private void VcpAdd_Click(object sender, RoutedEventArgs e) => _viewModel.Hardware.Add();
-        private void VcpRemove_Click(object sender, RoutedEventArgs e)
+        private async void VcpRemove_Click(object sender, RoutedEventArgs e)
         {
-            foreach (var value in _viewModel.Hardware.Values.Where(v => v.IsSelected).ToArray()) _viewModel.Hardware.Values.Remove(value);
-            _viewModel.Hardware.Save();
+            try { await _viewModel.Hardware.RemoveAsync(VcpGrid.SelectedItem as VcpSetting); }
+            catch (Exception error) { MessageBox.Show(error.Message); }
         }
         private static string BrowseProfiles()
         {

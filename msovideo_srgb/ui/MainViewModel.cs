@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -46,6 +46,13 @@ namespace msovideo_srgb
 
             UpdatePresets();
             UpdateMonitorsHard();
+            hardwareStarted = true;
+            foreach (var monitor in Monitors.ToArray())
+                Task.Run(async () =>
+                {
+                    try { await HardwareViewModel.RecordInitialReadings(monitor.Display); }
+                    catch (Exception e) { Trace.WriteLine(e); }
+                });
         }
 
         public bool? RunAtStartup
@@ -124,6 +131,7 @@ namespace msovideo_srgb
             get => Config.Language;
             set { Config.Language = value; Config.SafeSave(); L.SetLanguage(value); OnPropertyChanged(nameof(Language)); }
         }
+        private bool hardwareStarted;
         private CancellationTokenSource hardwareGuardCancellation;
         private void ScheduleHardwareGuard()
         {
@@ -154,6 +162,7 @@ namespace msovideo_srgb
             UpdateMonitors(false);
             RemoveWrongProfileAssociations();
             ReapplyAll();
+            if (hardwareStarted) ScheduleHardwareGuard();
         }
 
         private void UpdateMonitors(bool reaply = true)
@@ -344,9 +353,9 @@ namespace msovideo_srgb
             Task.Run(OnExceptionsChangedInvoke);
         }
 
-        public void ReapplyAll()
+        public void ReapplyAll(bool checkHardware = false)
         {
-            ScheduleHardwareGuard();
+            if (checkHardware) ScheduleHardwareGuard();
             try
             {
                 foreach (var monitor in Monitors)

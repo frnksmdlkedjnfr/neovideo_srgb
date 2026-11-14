@@ -44,13 +44,14 @@ public class ModeAndPersistenceTests
     {
         string a = "display-A-" + Guid.NewGuid(), b = "display-B-" + Guid.NewGuid();
         HardwareStore.Save(a, new[] { new VcpSetting { Name = "Contrast", Code = "12", Value = 80,
-            IsSelected = true, IsGuarded = true, GuardValue = 80 } });
+            IsGuarded = true, GuardValue = 80 } });
         HardwareStore.Save(b, new[] { new VcpSetting { Name = "Contrast", Code = "12", Value = 60 } });
         HardwareStore.SetHdrProfile(a, "a.icc");
         HardwareStore.SetHdrProfile(b, "b.icc");
         var first = Assert.Single(HardwareStore.Read(a));
         Assert.True(first.IsGuarded);
-        Assert.True(first.IsSelected);
+        Assert.False(first.HasReading);
+        Assert.Equal("", first.EditableValue);
         Assert.Equal(80u, first.GuardValue);
         Assert.False(Assert.Single(HardwareStore.Read(b)).IsGuarded);
         Assert.Equal("a.icc", HardwareStore.HdrProfile(a));
