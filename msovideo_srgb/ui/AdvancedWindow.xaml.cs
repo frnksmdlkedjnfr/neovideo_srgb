@@ -47,7 +47,8 @@ namespace msovideo_srgb
         {
             if (!(sender is CheckBox box) || !(box.DataContext is VcpSetting row) || (box.IsChecked == true) == row.IsGuarded) return;
             await _viewModel.Hardware.SetGuardAsync(row, box.IsChecked == true);
-            box.GetBindingExpression(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty)?.UpdateTarget();
+            await box.Dispatcher.InvokeAsync(() =>
+                box.GetBindingExpression(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty)?.UpdateTarget());
         }
         private void VcpAdd_Click(object sender, RoutedEventArgs e) => _viewModel.Hardware.Add();
         private async void VcpRemove_Click(object sender, RoutedEventArgs e)

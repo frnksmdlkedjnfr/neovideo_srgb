@@ -69,6 +69,7 @@ internal static class Program
         try
         {
             var app = new SmokeApp { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(app.Dispatcher));
             app.Resources["BooleanToVisibilityConverter"] = new BooleanToVisibilityConverter();
             Config.Load();
             var main = new MainWindow();
@@ -80,6 +81,7 @@ internal static class Program
             mainGrid.ItemsSource = new[] { monitor };
             foreach (string language in new[] { "en", "zh-Hans", "zh-Hant" })
             {
+                Console.WriteLine("Checking UI and DDC interactions: " + language);
                 L.SetLanguage(language); main.UpdateLayout(); Pump();
                 Header(mainGrid, 1, "Name"); Header(mainGrid, 2, "Mode"); Header(mainGrid, 3, "Status");
                 var entrance = Descendants<Button>(mainGrid).Single(b => b.Name == "AdvancedButton");
