@@ -27,6 +27,25 @@ namespace msovideo_srgb
         { }
     }
 
+    public static class ExceptionText
+    {
+        // AggregateException.Message is only "One or more errors occurred."; show the causes.
+        public static string Describe(Exception e)
+        {
+            if (e is AggregateException aggregate)
+            {
+                var messages = new System.Collections.Generic.List<string>();
+                foreach (var inner in aggregate.Flatten().InnerExceptions)
+                {
+                    string message = Describe(inner);
+                    if (!messages.Contains(message)) messages.Add(message);
+                }
+                if (messages.Count > 0) return string.Join("; ", messages);
+            }
+            return e?.Message ?? "";
+        }
+    }
+
     public class ExternalAPIException : Exception
     {
         public int? ErrorCode { get; }

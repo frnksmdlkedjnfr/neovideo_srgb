@@ -18,6 +18,7 @@
   <sys:String x:Key="Blue ← → Yellow">Blue ← → Yellow</sys:String>
   <sys:String x:Key="Brightness">Brightness</sys:String>
   <sys:String x:Key="Browse...">Browse...</sys:String>
+  <sys:String x:Key="Reset">Reset</sys:String>
   <sys:String x:Key="Calibrate gamma to">Calibrate gamma to</sys:String>
   <sys:String x:Key="Cancel">Cancel</sys:String>
   <sys:String x:Key="Clamp suspension needs attention">Clamp suspension needs attention</sys:String>
@@ -73,6 +74,7 @@
   <sys:String x:Key="Outside estimation range">Outside estimation range</sys:String>
   <sys:String x:Key="Press or select hotkey">Press or select hotkey</sys:String>
   <sys:String x:Key="Profile path required – cannot clamp SDR">Profile path required – cannot clamp SDR</sys:String>
+  <sys:String x:Key="The SDR ICC profile is a Windows HDR profile">The SDR ICC profile is a Windows HDR (PQ) profile and cannot be used for SDR clamping. In Advanced → SDR → Use ICC profile, choose an SDR measurement instead; HDR files go under Advanced → Windows HDR calibration</sys:String>
   <sys:String x:Key="Ready">Ready</sys:String>
   <sys:String x:Key="Reapply">Reapply</sys:String>
   <sys:String x:Key="Red">Red</sys:String>
@@ -103,6 +105,17 @@
   <sys:String x:Key="Use VCGT">Use VCGT</sys:String>
   <sys:String x:Key="VCP (hex)">VCP (hex)</sys:String>
   <sys:String x:Key="Value">Value</sys:String>
+  <sys:String x:Key="Match SDR gamma and white in HDR">Match SDR gamma and white in HDR</sys:String>
+  <sys:String x:Key="HDR match SDR help">Builds an HDR profile from the selected Windows HDR calibration so content below the Windows SDR content brightness follows the SDR gamma and white point above. Native HDR content below that level follows the same curve (darker shadows in HDR games): turn it off in a preset for HDR games. Rebuilt automatically when SDR content brightness changes.</sys:String>
+  <sys:String x:Key="HDR match SDR">HDR match SDR</sys:String>
+  <sys:String x:Key="HDR matched to SDR">HDR matched to SDR</sys:String>
+  <sys:String x:Key="Windows SDR content brightness unavailable">Windows SDR content brightness is unavailable</sys:String>
+  <sys:String x:Key="The Windows HDR profile has no MHC2 tag">The Windows HDR profile has no MHC2 tag</sys:String>
+  <sys:String x:Key="no Windows HDR calibration">no Windows HDR calibration</sys:String>
+  <sys:String x:Key="SDR content brightness">SDR content brightness</sys:String>
+  <sys:String x:Key="measured SDR response">measured SDR response</sys:String>
+  <sys:String x:Key="white">white</sys:String>
+  <sys:String x:Key="base">base</sys:String>
   <sys:String x:Key="Windows HDR calibration">Windows HDR calibration</sys:String>
   <sys:String x:Key="Windows HDR profile mismatch">Windows HDR profile mismatch</sys:String>
   <sys:String x:Key="Windows HDR profile verified">Windows HDR profile verified</sys:String>
@@ -114,6 +127,7 @@
   <sys:String x:Key="x">x</sys:String>
   <sys:String x:Key="y">y</sys:String>
   <sys:String x:Key="Guard values verified">Guard values verified</sys:String>
+  <sys:String x:Key="Guard values reapplied">Guard values reapplied</sys:String>
   <sys:String x:Key="Guard recovery failed">Guard recovery failed</sys:String>
   <sys:String x:Key="Clamp">Clamp</sys:String>
   <sys:String x:Key="Use EDID/ICC">Use EDID/ICC</sys:String>

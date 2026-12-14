@@ -4,7 +4,7 @@
 
 ## 运行
 
-将 `yesvideo_srgb-1.0.3-win64.zip` 解压到当前用户可写的目录，运行 `yesvideo_srgb.exe`。需要 Windows 10 2004 或以上、x64、.NET Framework 4.8；GPU/MHC2 要求见[上游说明](docs/UPSTREAM_README.md)。程序关闭按钮与最小化按钮均收起到系统托盘；双击托盘图标或选择“显示”恢复，选择“退出”结束程序。
+将 `yesvideo_srgb-1.0.4-win64.zip` 解压到当前用户可写的目录，运行 `yesvideo_srgb.exe`。需要 Windows 10 2004 或以上、x64、.NET Framework 4.8；GPU/MHC2 要求见[上游说明](docs/UPSTREAM_README.md)。程序关闭按钮与最小化按钮均收起到系统托盘；双击托盘图标或选择“显示”恢复，选择“退出”结束程序。
 
 主窗口右下角可选择 English、简体中文、繁體中文或跟随系统语言，选择会保存。现有 `config.xml` 可以沿用。显示器硬件值与 Windows HDR 文件选择保存在独立的 `hardware.xml` 中，按显示器设备路径区分，不跟随共用预设。
 
@@ -14,9 +14,11 @@
 
 ## HDR / SDR 切换
 
-HDR 开启时自动停止 SDR 色域限制，不生成 HDR 色域转换；回到 SDR 后恢复先前的限制设置。模式切换期间取消旧显示器对象的待执行操作，过时的驱动错误不再弹窗。真实的驱动清理失败显示在主窗口状态中。
+HDR 开启时自动停止 SDR 色域限制，不生成 HDR 色域转换；回到 SDR 后恢复先前的限制设置。使用 MHC2 时，SDR 关联在 HDR 期间保持不动（Windows 只在 SDR 下使用它）；NVAPI/ADL 的驱动级转换在进入 HDR 时清除。模式切换期间取消旧显示器对象的待执行操作，过时的驱动错误不再弹窗。真实的驱动清理失败显示在主窗口状态中。
 
-在“高级 → Windows HDR 校色”选择**为这台显示器准备的 Windows HDR 校色文件**。进入 HDR 后，程序读取 Windows 的有效 HDR 默认关联；必要时安装并设置所选文件，再回读文件名并比较所选文件与已安装文件的 SHA-256。未指定预期文件时，仅报告正在使用的文件，不声称已经核验正确；缺少文件、内容不同或 API 失败均显示状态。此核验确认 Windows 的文件关联与文件内容，不等同于仪器测量显示器输出。请保留所选文件的原始路径供后续核验。
+在“高级 → Windows HDR 校色”选择**为这台显示器准备的 Windows HDR 校色文件**。进入 HDR 后，程序读取 Windows 的有效 HDR 默认关联；必要时安装所选文件，并每次以“重置 → 所选文件”的方式强制重载（Windows 在默认关联不变时不会重新加载 MHC2 曲线），再回读文件名并比较所选文件与已安装文件的 SHA-256。未指定预期文件时，仅报告正在使用的文件，不声称已经核验正确；缺少文件、内容不同或 API 失败均显示状态。此核验确认 Windows 的文件关联与文件内容，不等同于仪器测量显示器输出。请保留所选文件的原始路径供后续核验。
+
+勾选“HDR 下跟随 SDR 的 gamma 与白点”后，程序在进入 HDR 时以所选文件（未选择时用中性 BT.2020 配置）为底生成 `yesvideo_srgb HDR SDR match …icm` 并强制加载：读取 Windows 当前的“SDR 内容亮度”W，把低于 W 的亮度从 Windows 默认的分段 sRGB 解码改成 SDR 设置所用的曲线（sRGB、BT.1886、绝对/相对 gamma、L*，未校准 gamma 时用 SDR ICC 的实测响应），并按 SDR 目标白点（原生白点取 SDR ICC 的实测白点）对三通道加增益；高于 W 的部分只经过底档 LUT。MHC2 LUT 作用于整个输出，原生 HDR 内容低于 W 的部分也会被同一曲线改变，因此此选项随预设保存，便于用热键在桌面与 HDR 游戏之间切换。Windows 调整 SDR 内容亮度时不会发通知，程序在此模式下每 1.5 秒读取一次，数值稳定后重新生成。
 
 旧版 HDR 测量 ICC、PQ 校准和静态元数据转换选项不再执行，旧配置键仍保留以兼容现有配置。HDR 由 Windows 管理校色。
 
@@ -53,6 +55,6 @@ dotnet build tests/WindowsSmoke/WindowsSmoke.csproj -c Release
 tests/WindowsSmoke/bin/Release/net48/WindowsSmoke.exe
 ```
 
-CI 在 Windows 上执行单元测试、WPF 窗口冒烟检查、编译与打包。手动运行 `Publish release` 工作流会在所有检查通过后发布 v1.0.3。详见[测试记录](docs/VALIDATION.md)、[已知问题处理](docs/KNOWN_ISSUES.md)和[发布说明](docs/RELEASE_NOTES.md)。
+CI 在 Windows 上执行单元测试、WPF 窗口冒烟检查、编译与打包。手动运行 `Publish release` 工作流会在所有检查通过后发布 v1.0.4。详见[测试记录](docs/VALIDATION.md)、[已知问题处理](docs/KNOWN_ISSUES.md)和[发布说明](docs/RELEASE_NOTES.md)。
 
 原有 `-force`、`-minimize`、`-autoclose`、`-preset=<id>` 参数继续支持。

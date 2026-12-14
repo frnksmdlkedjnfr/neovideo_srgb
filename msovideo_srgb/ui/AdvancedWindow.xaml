@@ -88,8 +88,8 @@
                             </StackPanel>
                         </StackPanel>
                         <StackPanel Visibility="{Binding UseCustomWhite}" Margin="6,0,6,6">
-                            <DockPanel><TextBlock Text="{local:Loc Key='Blue ← → Yellow'}" Width="150"/><TextBlock DockPanel.Dock="Right" Text="{Binding WhiteWarm, StringFormat=F1}" Width="45" TextAlignment="Right"/><Slider Minimum="{Binding WarmMin}" Maximum="{Binding WarmMax}" Value="{Binding WhiteWarm, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" SmallChange="1" /></DockPanel>
-                            <DockPanel><TextBlock Text="{local:Loc Key='Green ← → Magenta'}" Width="150"/><TextBlock DockPanel.Dock="Right" Text="{Binding WhiteTint, StringFormat=F1}" Width="45" TextAlignment="Right"/><Slider Minimum="{Binding TintMin}" Maximum="{Binding TintMax}" Value="{Binding WhiteTint, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" SmallChange="1" /></DockPanel>
+                            <DockPanel Margin="0,2"><TextBlock Text="{local:Loc Key='Blue ← → Yellow'}" Width="150" VerticalAlignment="Center"/><Button DockPanel.Dock="Right" Content="{local:Loc Key='Reset'}" Tag="Warm" Click="ResetWhite_Click" Margin="6,0,0,0"/><TextBox DockPanel.Dock="Right" Width="55" Margin="6,0,0,0" TextAlignment="Right" VerticalContentAlignment="Center" PreviewKeyDown="CommitOnEnter" Text="{Binding WhiteWarm, StringFormat=F1, UpdateSourceTrigger=LostFocus}"/><Slider VerticalAlignment="Center" Minimum="{Binding WarmMin}" Maximum="{Binding WarmMax}" Value="{Binding WhiteWarm, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" SmallChange="1" /></DockPanel>
+                            <DockPanel Margin="0,2"><TextBlock Text="{local:Loc Key='Green ← → Magenta'}" Width="150" VerticalAlignment="Center"/><Button DockPanel.Dock="Right" Content="{local:Loc Key='Reset'}" Tag="Tint" Click="ResetWhite_Click" Margin="6,0,0,0"/><TextBox DockPanel.Dock="Right" Width="55" Margin="6,0,0,0" TextAlignment="Right" VerticalContentAlignment="Center" PreviewKeyDown="CommitOnEnter" Text="{Binding WhiteTint, StringFormat=F1, UpdateSourceTrigger=LostFocus}"/><Slider VerticalAlignment="Center" Minimum="{Binding TintMin}" Maximum="{Binding TintMax}" Value="{Binding WhiteTint, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" SmallChange="1" /></DockPanel>
                             <TextBlock Text="{Binding WhiteCct}" Margin="0,4,0,0"/>
                             <TextBlock Text="{local:Loc Key='Live preview when SDR clamp is enabled'}" Foreground="{DynamicResource ThemeMuted}"/>
                         </StackPanel>
@@ -258,6 +258,10 @@
                     <Button DockPanel.Dock="Right" Content="{local:Loc Key='Browse...'}" Click="BrowseWindowsHdr_Click" Margin="6,0,0,0"/>
                     <TextBox Text="{Binding WindowsHdrProfile, UpdateSourceTrigger=PropertyChanged}" MinWidth="250"/>
                 </DockPanel>
+                <CheckBox IsChecked="{Binding HdrMatchSdr}" HorizontalContentAlignment="Stretch" Margin="0,6,0,0">
+                    <TextBlock Text="{local:Loc Key='Match SDR gamma and white in HDR'}" TextWrapping="Wrap"/>
+                </CheckBox>
+                <TextBlock Text="{local:Loc Key='HDR match SDR help'}" TextWrapping="Wrap" MaxWidth="550" Margin="20,2,0,0" Foreground="{DynamicResource ThemeMuted}"/>
                 <TextBlock Text="{Binding HdrStatus}" TextWrapping="Wrap" MaxWidth="550" Margin="0,6,0,0"/>
             </StackPanel>
         </GroupBox>

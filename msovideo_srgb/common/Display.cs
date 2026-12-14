@@ -19,6 +19,9 @@ namespace msovideo_srgb
         public bool HdrActive { get; set; }
         public bool AcmActive { get; set; }
 
+        // Windows "SDR content brightness" in nits; 0 when HDR is off or unknown.
+        public double SdrWhiteLevel { get; set; }
+
         public bool HaveFriendlyDeviceName => !string.IsNullOrWhiteSpace(FriendlyDeviceName);
 
         public string DeviceID => DevicePath.Split('#')[1];

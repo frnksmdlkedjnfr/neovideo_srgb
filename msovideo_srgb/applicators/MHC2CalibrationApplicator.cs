@@ -80,6 +80,14 @@ namespace msovideo_srgb
             DisplayColorProfileManager.UnapplyProfile(Display, ICCProfileNameSDR, hdr: false);
         }
 
+        public override void SuspendSDRForHdr()
+        {
+            // Windows only uses the standard-mode (SDR) association while HDR is off, so
+            // the SDR profile is left in place. The forced reset in UnapplySDR would
+            // change the SDR default in the middle of the HDR switch and trigger extra
+            // calibration reloads; SDR is reapplied normally when HDR is turned off.
+        }
+
         public override void UnapplyHDR()
         {
             DisplayColorProfileManager.UnapplyProfile(Display, ICCProfileNameHDR, hdr: true);

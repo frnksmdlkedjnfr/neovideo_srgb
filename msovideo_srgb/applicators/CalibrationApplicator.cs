@@ -36,6 +36,10 @@ namespace msovideo_srgb
         public virtual void Prepare() { }
 
         public abstract void UnapplySDR();
+
+        // Called when the display enters HDR. Driver-level transforms stay active in
+        // every mode and must be removed; see the MHC2 override for profiles.
+        public virtual void SuspendSDRForHdr() => UnapplySDR();
         public virtual void UnapplyHDR() { }
 
         public abstract void ApplySDR(Calibration calibration, ReportSettings profileSettings);

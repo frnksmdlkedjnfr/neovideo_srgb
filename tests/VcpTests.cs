@@ -53,6 +53,22 @@ public class VcpTests
         Assert.Equal(0, device.Writes);
     }
     [Fact]
+    public void ForcedRestoreRewritesMatchingValue()
+    {
+        using var device = new FakeDevice { Current = 42 };
+        Assert.True(VcpGuard.Restore(device, new VcpSetting { Code = "18", IsGuarded = true, GuardValue = 42 }, force: true));
+        Assert.Equal(1, device.Writes);
+        Assert.Equal(42u, device.Current);
+    }
+    [Fact]
+    public void ForcedRestoreLeavesUnguardedValueAlone()
+    {
+        using var device = new FakeDevice { Current = 42 };
+        Assert.False(VcpGuard.Restore(device, new VcpSetting { Code = "10", IsGuarded = false }, force: true));
+        Assert.Equal(0, device.Reads);
+        Assert.Equal(0, device.Writes);
+    }
+    [Fact]
     public void UnguardedValueCausesNoTraffic()
     {
         using var device = new FakeDevice();

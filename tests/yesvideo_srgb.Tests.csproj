@@ -22,5 +22,6 @@
     <None Include="../msovideo_srgb/localization/*.xaml" Link="localization/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../msovideo_srgb/ui/*.xaml" Link="ui/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="../msovideo_srgb/common/HdrProfilePolicy.cs" Link="HdrProfilePolicy.cs" />
+    <Compile Include="../msovideo_srgb/colorimetry/HdrSdrMatch.cs" Link="HdrSdrMatch.cs" />
   </ItemGroup>
 </Project>

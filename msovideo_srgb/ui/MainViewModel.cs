@@ -48,6 +48,10 @@ namespace msovideo_srgb
             UpdatePresets();
             UpdateMonitorsHard();
             hardwareStarted = true;
+
+            _sdrWhiteTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
+            _sdrWhiteTimer.Tick += (s, e) => PollSdrWhiteLevel();
+            _sdrWhiteTimer.Start();
             foreach (var monitor in Monitors.ToArray())
                 Task.Run(async () =>
                 {
@@ -147,16 +151,18 @@ namespace msovideo_srgb
             Task.Run(async () =>
             {
                 // A bounded recovery burst, not polling. Monitors may take several seconds to reconnect.
-                foreach (int delay in new[] { 2000, 4000, 8000 })
+                foreach (int delay in new[] { 2000, 4000, 8000, 16000 })
                 {
                     try
                     {
                         await Task.Delay(delay, source.Token);
                         foreach (var monitor in monitors)
                         {
-                            try { monitor.SetHardwareStatus(await HardwareViewModel.Restore(monitor.Display, source.Token)); }
+                            // Rewrite every step even if the reads match: the monitor can report the
+                            // guarded values while still showing its defaults (see VcpGuard.Restore).
+                            try { monitor.SetHardwareStatus(await HardwareViewModel.Restore(monitor.Display, source.Token, force: true)); }
                             catch (OperationCanceledException) { return; }
-                            catch (Exception e) { Trace.WriteLine(e); monitor.SetHardwareStatus(L.Get("Guard recovery failed") + ": " + e.Message); }
+                            catch (Exception e) { Trace.WriteLine(e); monitor.SetHardwareStatus(L.Get("Guard recovery failed") + ": " + ExceptionText.Describe(e)); }
                         }
                     }
                     catch (OperationCanceledException) { return; }
@@ -304,7 +310,7 @@ namespace msovideo_srgb
 
                     foreach (var exception in monitor.Exceptions)
                     {
-                        lines.Add(exception.Message);
+                        lines.Add(ExceptionText.Describe(exception));
                     }
                 }
 
@@ -386,6 +392,22 @@ namespace msovideo_srgb
                 System.Windows.Application.Current.Dispatcher.Invoke(UpdateMonitorsHard);
                 _lastUpdateId = id;
             }
+        }
+
+        private readonly System.Windows.Threading.DispatcherTimer _sdrWhiteTimer;
+
+        // Windows raises no event when "SDR content brightness" changes; poll it only while
+        // a monitor is in HDR with "match SDR" on.
+        private void PollSdrWhiteLevel()
+        {
+            var monitors = Monitors.Where(m => m.HdrActive && m.HdrMatchSdr).ToArray();
+            if (monitors.Length == 0) return;
+            try
+            {
+                var live = DisplayConfigManager.GetDisplays();
+                foreach (var monitor in monitors) monitor.CheckSdrWhiteLevel(live);
+            }
+            catch (Exception e) { Trace.WriteLine(e); }
         }
 
         public void OnDisplaySettingsChanged(object sender, EventArgs e)

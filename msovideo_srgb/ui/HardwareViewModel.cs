@@ -41,7 +41,7 @@ namespace msovideo_srgb
                 await Bus.WaitAsync();
                 try { Save(); } finally { Bus.Release(); }
             }
-            catch (Exception error) { Status = L.Get("DDC/CI operation failed") + ": " + error.Message; Notify(); }
+            catch (Exception error) { Status = L.Get("DDC/CI operation failed") + ": " + ExceptionText.Describe(error); Notify(); }
         }
         public void Save() => save(display.DevicePath, Values);
         public Task RefreshAsync() => Execute("read", null);
@@ -97,7 +97,7 @@ namespace msovideo_srgb
                     row.ApplyState(snapshot[index]);
                 }
                 if (action == "read") foreach (var value in Values) value.RejectReading();
-                Status = L.Get("DDC/CI operation failed") + ": " + e.Message;
+                Status = L.Get("DDC/CI operation failed") + ": " + ExceptionText.Describe(e);
                 return false;
             }
             finally { IsBusy = false; Notify(); }
@@ -117,7 +117,7 @@ namespace msovideo_srgb
                 await Bus.WaitAsync();
                 try { Values.Remove(row); Save(); } finally { Bus.Release(); }
             }
-            catch (Exception error) { Status = L.Get("DDC/CI operation failed") + ": " + error.Message; }
+            catch (Exception error) { Status = L.Get("DDC/CI operation failed") + ": " + ExceptionText.Describe(error); }
             finally { IsBusy = false; Notify(); }
         }
         public static async Task RecordInitialReadings(Display display)
@@ -132,7 +132,7 @@ namespace msovideo_srgb
             }
             finally { Bus.Release(); }
         }
-        public static async Task<string> Restore(Display display, CancellationToken cancellation)
+        public static async Task<string> Restore(Display display, CancellationToken cancellation, bool force = false)
         {
             await Bus.WaitAsync(cancellation);
             try
@@ -151,7 +151,7 @@ namespace msovideo_srgb
                         else foreach (var value in guarded)
                         {
                             cancellation.ThrowIfCancellationRequested();
-                            try { VcpGuard.Restore(device, value); }
+                            try { VcpGuard.Restore(device, value, force); }
                             catch (Exception e) { failures.Add(new InvalidOperationException(value.Name + ": " + e.Message, e)); }
                         }
                     }
@@ -163,7 +163,7 @@ namespace msovideo_srgb
                     if (values.Any(v => v.HasReading)) Baselines.Add(display.DevicePath);
                     return L.Get("Current monitor values recorded");
                 }
-                return L.Get("Guard values verified");
+                return L.Get(force ? "Guard values reapplied" : "Guard values verified");
             }
             finally { Bus.Release(); }
         }

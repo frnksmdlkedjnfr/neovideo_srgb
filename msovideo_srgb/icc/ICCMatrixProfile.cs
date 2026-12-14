@@ -275,7 +275,11 @@ namespace msovideo_srgb
 
                             var numEntries = reader.ReadUInt32();
 
-                            if (numEntries == 1)
+                            if (numEntries == 0)
+                            {
+                                curve = new GammaToneCurve(1); // ICC: an empty curve is the identity
+                            }
+                            else if (numEntries == 1)
                             {
                                 var gamma = reader.ReadU8Fixed8();
                                 curve = new GammaToneCurve(gamma);

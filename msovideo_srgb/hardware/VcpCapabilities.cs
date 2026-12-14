@@ -42,12 +42,15 @@ namespace msovideo_srgb
     }
     public static class VcpGuard
     {
-        public static bool Restore(IVcpDevice device, VcpSetting setting)
+        // force: write even when the monitor already reports the guarded value. Some scalers
+        // (seen on AOC U32G4ZMN) report the User preset's stored gains after leaving HDR or
+        // powering on but keep showing factory colour until those values are written again.
+        public static bool Restore(IVcpDevice device, VcpSetting setting, bool force = false)
         {
             if (!setting.IsGuarded) return false;
             if (!device.Read(setting.CodeByte, out uint value, out uint max) || max == 0 || setting.GuardValue > max)
                 throw new InvalidOperationException("VCP value unavailable or outside the supported range.");
-            if (value == setting.GuardValue) return false;
+            if (value == setting.GuardValue && !force) return false;
             device.Write(setting.CodeByte, setting.GuardValue);
             if (!device.Read(setting.CodeByte, out value, out max) || value != setting.GuardValue)
                 throw new InvalidOperationException("VCP read-back does not match the guarded value.");

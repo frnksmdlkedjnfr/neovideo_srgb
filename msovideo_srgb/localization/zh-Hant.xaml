@@ -18,6 +18,7 @@
   <sys:String x:Key="Blue ← → Yellow">藍 ← → 黃</sys:String>
   <sys:String x:Key="Brightness">亮度</sys:String>
   <sys:String x:Key="Browse...">瀏覽…</sys:String>
+  <sys:String x:Key="Reset">重設</sys:String>
   <sys:String x:Key="Calibrate gamma to">校準伽瑪至</sys:String>
   <sys:String x:Key="Cancel">取消</sys:String>
   <sys:String x:Key="Clamp suspension needs attention">暫停色域限制時發生問題</sys:String>
@@ -73,6 +74,7 @@
   <sys:String x:Key="Outside estimation range">超出估算範圍</sys:String>
   <sys:String x:Key="Press or select hotkey">按下或選擇快速鍵</sys:String>
   <sys:String x:Key="Profile path required – cannot clamp SDR">請提供描述檔路徑以啟用 SDR 色域限制</sys:String>
+  <sys:String x:Key="The SDR ICC profile is a Windows HDR profile">所選 SDR ICC 是 Windows HDR（PQ）校色描述檔，無法用於 SDR 色域限制。請在「進階 → SDR → 使用 ICC 描述檔」中改選 SDR 量測描述檔；HDR 描述檔請在「進階 → Windows HDR 校色」中選擇</sys:String>
   <sys:String x:Key="Ready">就緒</sys:String>
   <sys:String x:Key="Reapply">重新套用</sys:String>
   <sys:String x:Key="Red">紅</sys:String>
@@ -103,6 +105,17 @@
   <sys:String x:Key="Use VCGT">使用 VCGT</sys:String>
   <sys:String x:Key="VCP (hex)">VCP（十六進位）</sys:String>
   <sys:String x:Key="Value">數值</sys:String>
+  <sys:String x:Key="Match SDR gamma and white in HDR">HDR 下跟隨 SDR 的 gamma 與白點</sys:String>
+  <sys:String x:Key="HDR match SDR help">以上面選擇的 Windows HDR 校色檔為底，產生新的 HDR 設定：Windows「SDR 內容亮度」以下的部分按 SDR 設定的 gamma 與白點顯示。原生 HDR 內容在該亮度以下也會走同一條曲線（HDR 遊戲暗部會變暗），玩 HDR 遊戲時可在預設裡關閉。調整 SDR 內容亮度後會自動重新產生。</sys:String>
+  <sys:String x:Key="HDR match SDR">HDR 跟隨 SDR</sys:String>
+  <sys:String x:Key="HDR matched to SDR">HDR 已跟隨 SDR</sys:String>
+  <sys:String x:Key="Windows SDR content brightness unavailable">無法讀取 Windows SDR 內容亮度</sys:String>
+  <sys:String x:Key="The Windows HDR profile has no MHC2 tag">所選 Windows HDR 校色檔沒有 MHC2 標籤</sys:String>
+  <sys:String x:Key="no Windows HDR calibration">無 Windows HDR 校色</sys:String>
+  <sys:String x:Key="SDR content brightness">SDR 內容亮度</sys:String>
+  <sys:String x:Key="measured SDR response">SDR 實測響應</sys:String>
+  <sys:String x:Key="white">白點</sys:String>
+  <sys:String x:Key="base">底檔</sys:String>
   <sys:String x:Key="Windows HDR calibration">Windows HDR 校色</sys:String>
   <sys:String x:Key="Windows HDR profile mismatch">Windows HDR 校色描述檔不符</sys:String>
   <sys:String x:Key="Windows HDR profile verified">Windows HDR 校色描述檔已核驗</sys:String>
@@ -114,6 +127,7 @@
   <sys:String x:Key="x">x</sys:String>
   <sys:String x:Key="y">y</sys:String>
   <sys:String x:Key="Guard values verified">守護值已核驗</sys:String>
+  <sys:String x:Key="Guard values reapplied">守護值已重新寫入</sys:String>
   <sys:String x:Key="Guard recovery failed">守護值復原失敗</sys:String>
   <sys:String x:Key="Clamp">色域限制</sys:String>
   <sys:String x:Key="Use EDID/ICC">使用 EDID/ICC</sys:String>

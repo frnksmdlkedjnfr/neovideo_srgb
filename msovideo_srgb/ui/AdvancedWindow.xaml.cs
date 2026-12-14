@@ -26,6 +26,20 @@ namespace msovideo_srgb
                 if (HasValidationErrors(System.Windows.Media.VisualTreeHelper.GetChild(element, i))) return true;
             return false;
         }
+        private void ResetWhite_Click(object sender, RoutedEventArgs e)
+        {
+            if ((string)((FrameworkElement)sender).Tag == "Warm") _viewModel.WhiteWarm = 0;
+            else _viewModel.WhiteTint = 0;
+        }
+        // Enter commits the box instead of pressing the default OK button.
+        private void CommitOnEnter(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            if (e.Key != System.Windows.Input.Key.Enter) return;
+            var box = (TextBox)sender;
+            box.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
+            box.SelectAll();
+            e.Handled = true;
+        }
         private void BrowseWindowsHdr_Click(object sender, RoutedEventArgs e)
         {
             var profile = BrowseProfiles();

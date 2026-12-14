@@ -23,6 +23,9 @@ namespace msovideo_srgb
         private static extern int DisplayConfigGetDeviceInfo(ref DISPLAYCONFIG_GET_ADVANCED_COLOR_INFO_2 requestPacket);
 
         [DllImport("user32")]
+        private static extern int DisplayConfigGetDeviceInfo(ref DISPLAYCONFIG_SDR_WHITE_LEVEL requestPacket);
+
+        [DllImport("user32")]
         private static extern int DisplayConfigGetDeviceInfo(ref DISPLAYCONFIG_SOURCE_DEVICE_NAME requestPacket);
 
         [DllImport("user32")]
@@ -126,6 +129,21 @@ namespace msovideo_srgb
                     {
                         display.AcmActive = colorInfo.advancedColorEnabled;
                         display.HdrActive = colorInfo.advancedColorEnabled;
+                    }
+                }
+
+                if (display.HdrActive)
+                {
+                    var sdrWhite = new DISPLAYCONFIG_SDR_WHITE_LEVEL();
+                    sdrWhite.header.type = DISPLAYCONFIG_DEVICE_INFO_TYPE.DISPLAYCONFIG_DEVICE_INFO_GET_SDR_WHITE_LEVEL;
+                    sdrWhite.header.size = Marshal.SizeOf<DISPLAYCONFIG_SDR_WHITE_LEVEL>();
+                    sdrWhite.header.adapterId = target.adapterId;
+                    sdrWhite.header.id = target.id;
+
+                    if (DisplayConfigGetDeviceInfo(ref sdrWhite) == 0 && sdrWhite.SDRWhiteLevel > 0)
+                    {
+                        // SDRWhiteLevel is in thousandths of 80 nits (1000 = 80 nits)
+                        display.SdrWhiteLevel = sdrWhite.SDRWhiteLevel * 80.0 / 1000.0;
                     }
                 }
 
@@ -279,6 +297,13 @@ namespace msovideo_srgb
         public int size;
         public LUID adapterId;
         public uint id;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct DISPLAYCONFIG_SDR_WHITE_LEVEL
+    {
+        public DISPLAYCONFIG_DEVICE_INFO_HEADER header;
+        public uint SDRWhiteLevel;
     }
 
     [StructLayout(LayoutKind.Sequential)]

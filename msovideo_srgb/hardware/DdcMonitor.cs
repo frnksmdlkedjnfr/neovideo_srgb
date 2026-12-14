@@ -43,15 +43,33 @@ namespace msovideo_srgb
                 return CapabilitiesRequestAndCapabilitiesReply(handle, buffer, size) ? buffer.ToString() : "";
             }
         }
+        // DDC/CI replies are often corrupted on this bus (ERROR_GRAPHICS_DDCCI_INVALID_MESSAGE_*),
+        // roughly one read in three, so a single failure is not evidence that a code is unusable.
+        private const int Attempts = 4;
+        private const int CommandGapMs = 60; // DDC/CI needs >= 40-50 ms between commands
         public bool Read(byte code, out uint value, out uint maximum)
         {
-            bool ok = GetVCPFeatureAndVCPFeatureReply(handle, code, out uint type, out value, out maximum);
-            return ok && VcpValuePolicy.IsWritable(type, value, maximum); // MC_SET_PARAMETER only
+            uint type = 0; value = 0; maximum = 0;
+            for (int attempt = 0; attempt < Attempts; attempt++)
+            {
+                if (attempt > 0) System.Threading.Thread.Sleep(CommandGapMs);
+                if (GetVCPFeatureAndVCPFeatureReply(handle, code, out type, out value, out maximum))
+                    return VcpValuePolicy.IsWritable(type, value, maximum); // MC_SET_PARAMETER only
+            }
+            return false;
         }
         public void Write(byte code, uint value)
         {
             if (!Read(code, out _, out uint max) || value > max) throw new InvalidOperationException("VCP value unavailable or outside the supported range.");
-            if (!SetVCPFeature(handle, code, value)) throw new Win32Exception();
+            System.Threading.Thread.Sleep(CommandGapMs);
+            bool written = SetVCPFeature(handle, code, value);
+            if (!written)
+            {
+                System.Threading.Thread.Sleep(CommandGapMs);
+                written = SetVCPFeature(handle, code, value);
+            }
+            if (!written) throw new Win32Exception();
+            System.Threading.Thread.Sleep(CommandGapMs); // let the monitor apply before read-back
         }
         public void Dispose() { if (handle != IntPtr.Zero) { DestroyPhysicalMonitor(handle); handle = IntPtr.Zero; } }
         private delegate bool MonitorEnum(IntPtr monitor, IntPtr dc, IntPtr rect, IntPtr data);

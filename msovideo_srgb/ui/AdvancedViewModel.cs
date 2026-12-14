@@ -87,6 +87,9 @@ namespace msovideo_srgb
         [BindToProperty(typeof(MonitorData), nameof(MonitorData.CalibrateGammaHDR))]
         private bool _calibrateGammaHDR;
 
+        [BindToProperty(typeof(MonitorData), nameof(MonitorData.HdrMatchSdr))]
+        private bool _hdrMatchSdr;
+
         [BindToProperty(typeof(MonitorData), nameof(MonitorData.TargetPeak))]
         private int _targetPeak;
 
@@ -475,6 +478,17 @@ namespace msovideo_srgb
             get => _reportGammaSRGB;
         }
 
+        public bool HdrMatchSdr
+        {
+            set
+            {
+                if (value == _hdrMatchSdr) return;
+                _hdrMatchSdr = value;
+                OnPropertyChanged();
+            }
+            get => _hdrMatchSdr;
+        }
+
         public bool ExcludeHdrMetadata
         {
             set
@@ -680,12 +694,16 @@ namespace msovideo_srgb
                     {
                         warnings.Add(L.Get("Profile path required – cannot clamp SDR"));
                     }
+                    else if (UseIcc && HdrProfilePolicy.IsHdrCalibrationProfile(ProfilePath))
+                    {
+                        warnings.Add(L.Get("The SDR ICC profile is a Windows HDR profile") + ": " + ProfileName);
+                    }
 
                 }
 
                 foreach (var exception in _monitor.Exceptions)
                 {
-                    warnings.Add(exception.Message);
+                    warnings.Add(ExceptionText.Describe(exception));
                 }
 
                 WarningsVisibility = Visibility.Collapsed;

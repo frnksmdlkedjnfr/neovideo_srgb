@@ -71,6 +71,10 @@ namespace msovideo_srgb
         [Persistent("source_override_metadata_hdr", (uint)Source.SEPARATE)]
         public uint OverrideMetadataHDR { get; set; }
 
+        [Description("HDR match SDR")]
+        [Persistent("source_hdr_match_sdr", (uint)Source.SEPARATE)]
+        public uint HdrMatchSdr { get; set; }
+
         public uint Dithering => (uint)Source.SEPARATE_GLOBAL;
 
         public List<Setting> Settings { get; set; }
