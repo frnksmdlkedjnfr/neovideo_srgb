@@ -1,4 +1,6 @@
-# yesvideo_srgb v1.0.4
+# neovideo_srgb v1.0.4
+
+项目改名为 neovideo_srgb（窗口标题、托盘提示、关于页面及仓库链接），源码迁至 frnksmdlkedjnfr/neovideo_srgb。程序文件名、配置目录与生成的配置文件名保持不变，已有设置和校色关联无需迁移。
 
 新增“HDR 下跟随 SDR 的 gamma 与白点”（高级 → Windows HDR 校色）。开启后，进入 HDR 时以所选 Windows HDR 校色文件为底生成派生 HDR 配置：低于 Windows“SDR 内容亮度”的部分不再按 Windows 默认的分段 sRGB 解码，而是按 SDR 设置里的 gamma（如绝对 2.2）与目标白点显示，高于该亮度的部分保持底档不变。拖动“SDR 内容亮度”后约 3 秒自动重新生成并加载。原生 HDR 内容在该亮度以下也会走同一曲线，此选项按预设保存，可用预设热键在桌面与 HDR 游戏之间切换。
 

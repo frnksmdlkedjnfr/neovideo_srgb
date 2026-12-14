@@ -11,14 +11,14 @@
         WindowStartupLocation="CenterOwner"
         SnapsToDevicePixels="True">
     <StackPanel Margin="6">
-        <TextBlock FontSize="15" HorizontalAlignment="Center" TextAlignment="Center" Text="{Binding Version, StringFormat='yesvideo_srgb v{0}'}"/>
+        <TextBlock FontSize="15" HorizontalAlignment="Center" TextAlignment="Center" Text="{Binding Version, StringFormat='neovideo_srgb v{0}'}"/>
         <TextBlock FontSize="15" HorizontalAlignment="Center" TextAlignment="Center">
             Based on msovideo_srgb by guzenco and novideo_srgb by ledoge
         </TextBlock>
         <TextBlock HorizontalAlignment="Center" TextAlignment="Center">
             Licensed under GPLv3 <LineBreak /> <LineBreak />
             Source code and releases hosted at <LineBreak />
-            <Hyperlink RequestNavigate="OnRequestNavigate" NavigateUri="https://github.com/frnksmdlkedjnfr/yesvideo_srgb">https://github.com/frnksmdlkedjnfr/yesvideo_srgb</Hyperlink>
+            <Hyperlink RequestNavigate="OnRequestNavigate" NavigateUri="https://github.com/frnksmdlkedjnfr/neovideo_srgb">https://github.com/frnksmdlkedjnfr/neovideo_srgb</Hyperlink>
         </TextBlock>
         <TextBlock FontSize="8" HorizontalAlignment="Center" TextAlignment="Center" Foreground="{DynamicResource ThemeMuted}" Text="{Binding Commit, StringFormat='({0})'}"/>
     </StackPanel>

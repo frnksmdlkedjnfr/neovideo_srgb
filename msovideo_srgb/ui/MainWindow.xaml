@@ -6,7 +6,7 @@
         xmlns:local="clr-namespace:msovideo_srgb"
         ResizeMode="CanMinimize"
         mc:Ignorable="d"
-        Title="Yesvideo sRGB" Height="350" Width="660" MinHeight="150" MinWidth="300">
+        Title="Neovideo sRGB" Height="350" Width="660" MinHeight="150" MinWidth="300">
     <Window.DataContext>
         <local:MainViewModel />
     </Window.DataContext>
