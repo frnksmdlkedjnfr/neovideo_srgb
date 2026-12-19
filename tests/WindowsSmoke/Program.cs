@@ -191,8 +191,13 @@ internal static class Program
                 var presets = new PresetSettingsWindow(new Preset(0, "Test")); presets.Show(); presets.UpdateLayout(); presets.Close();
             }
             ((MainViewModel)main.DataContext).Theme = "auto"; Pump();
-            var rule = new RangeRule { Min = 0, Max = 1 };
+            // White x/y commit on Enter/LostFocus, so complete values with trailing zeros are valid.
+            var rule = new RangeRule { Min = 0, Max = 1, HoldPartialInput = false };
             Require(rule.Validate("0.3290", CultureInfo.InvariantCulture).IsValid && !rule.Validate("NaN", CultureInfo.InvariantCulture).IsValid, "Coordinate validation regression.");
+            // Keystroke-bound boxes hold unfinished decimals so WPF does not write "2" back over "2.".
+            var typing = new RangeRule { Min = 1, Max = 4 };
+            Require(!typing.Validate("2.", CultureInfo.InvariantCulture).IsValid && !typing.Validate("2.20", CultureInfo.InvariantCulture).IsValid
+                && typing.Validate("2.2", CultureInfo.InvariantCulture).IsValid && typing.Validate("3", CultureInfo.InvariantCulture).IsValid, "Partial input validation regression.");
             main.Close();
             Require(!main.IsVisible && main.WindowState == WindowState.Minimized && app.Windows.Cast<Window>().Contains(main), "Close must retain the main window in the tray.");
             app.Shutdown();
