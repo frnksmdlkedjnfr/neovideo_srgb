@@ -10,7 +10,7 @@ using Xunit;
 // use of the real device factory fail immediately in portable tests.
 namespace msovideo_srgb
 {
-    public class Display { public string DevicePath { get; set; } }
+    public class Display { public string DevicePath { get; set; } public bool HdrActive { get; set; } }
     public static class DdcMonitor { public static IVcpDevice Open(Display display) => throw new Exception("Unexpected native DDC access"); }
 }
 

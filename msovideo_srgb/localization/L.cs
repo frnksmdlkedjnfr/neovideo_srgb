@@ -14,7 +14,7 @@ namespace msovideo_srgb
         public static string Get(string key) => Application.Current?.TryFindResource(key) as string ?? key;
         public static void SetLanguage(string preference)
         {
-            string name = string.IsNullOrEmpty(preference) || preference == "auto" ? CultureInfo.InstalledUICulture.Name : preference;
+            string name = string.IsNullOrEmpty(preference) || preference == "auto" ? CultureInfo.CurrentUICulture.Name : preference;
             string lang = name.StartsWith("zh", StringComparison.OrdinalIgnoreCase)
                 ? (name.IndexOf("Hant", StringComparison.OrdinalIgnoreCase) >= 0 || name.EndsWith("TW", StringComparison.OrdinalIgnoreCase) || name.EndsWith("HK", StringComparison.OrdinalIgnoreCase) || name.EndsWith("MO", StringComparison.OrdinalIgnoreCase) ? "zh-Hant" : "zh-Hans") : "en";
             var next = new ResourceDictionary { Source = new Uri("/yesvideo_srgb;component/localization/" + lang + ".xaml", UriKind.Relative) };

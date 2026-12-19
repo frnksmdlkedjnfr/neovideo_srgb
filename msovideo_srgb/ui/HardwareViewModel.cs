@@ -134,6 +134,9 @@ namespace msovideo_srgb
         }
         public static async Task<string> Restore(Display display, CancellationToken cancellation, bool force = false)
         {
+            // Guard values are SDR picture settings. In HDR the monitor runs its own picture
+            // mode and ignores gain writes, so a restore would only fail its read-back.
+            if (display.HdrActive) return L.Get("VCP guard paused in HDR");
             await Bus.WaitAsync(cancellation);
             try
             {

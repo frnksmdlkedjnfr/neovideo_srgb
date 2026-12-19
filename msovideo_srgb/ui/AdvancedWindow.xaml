@@ -65,21 +65,21 @@
                                 <ComboBoxItem Content="{local:Loc Key='Custom'}" />
                             </ComboBox>
                             <StackPanel Visibility="{Binding UseCustomWhite, Mode=OneWay}" Orientation="Horizontal" >
-                                <TextBox Style="{StaticResource TextBoxInError}"  VerticalContentAlignment="Center" Width="80" Margin="6,0,0,0">
+                                <TextBox Style="{StaticResource TextBoxInError}"  VerticalContentAlignment="Center" Width="80" Margin="6,0,0,0" PreviewKeyDown="CommitOnEnter">
                                     <TextBox.Text>
-                                        <Binding Path="CustomWhiteX" UpdateSourceTrigger="PropertyChanged" StringFormat="F5">
+                                        <Binding Path="CustomWhiteX" UpdateSourceTrigger="LostFocus" StringFormat="F5">
                                             <Binding.ValidationRules>
-                                                <local:RangeRule Min="0" Max="1" />
+                                                <local:RangeRule Min="0" Max="1" HoldPartialInput="False" />
                                             </Binding.ValidationRules>
                                         </Binding>
                                     </TextBox.Text>
                                 </TextBox>
                                 <TextBlock Text="{local:Loc Key='x'}" VerticalAlignment="Center" Margin="2,0,0,0"/>
-                                <TextBox Style="{StaticResource TextBoxInError}"  VerticalContentAlignment="Center" Width="80" Margin="6,0,0,0">
+                                <TextBox Style="{StaticResource TextBoxInError}"  VerticalContentAlignment="Center" Width="80" Margin="6,0,0,0" PreviewKeyDown="CommitOnEnter">
                                     <TextBox.Text>
-                                        <Binding Path="CustomWhiteY" UpdateSourceTrigger="PropertyChanged" StringFormat="F5">
+                                        <Binding Path="CustomWhiteY" UpdateSourceTrigger="LostFocus" StringFormat="F5">
                                             <Binding.ValidationRules>
-                                                <local:RangeRule Min="0" Max="1" />
+                                                <local:RangeRule Min="0" Max="1" HoldPartialInput="False" />
                                             </Binding.ValidationRules>
                                         </Binding>
                                     </TextBox.Text>

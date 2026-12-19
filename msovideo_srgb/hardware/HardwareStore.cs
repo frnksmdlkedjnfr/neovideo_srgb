@@ -12,7 +12,17 @@ namespace msovideo_srgb
     {
         private static readonly object Sync = new object();
         private static readonly string FilePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "hardware.xml");
-        private static XElement Load() => File.Exists(FilePath) ? XElement.Load(FilePath) : new XElement("hardware");
+        private static XElement Load()
+        {
+            if (!File.Exists(FilePath)) return new XElement("hardware");
+            try { return XElement.Load(FilePath); }
+            catch (System.Xml.XmlException)
+            {
+                // Keep the damaged file for inspection and start from an empty store.
+                try { File.Copy(FilePath, FilePath + ".corrupt", true); } catch (IOException) { }
+                return new XElement("hardware");
+            }
+        }
         public static string HdrProfile(string path)
         {
             lock (Sync) return (string)Load().Elements("hdr").FirstOrDefault(e => (string)e.Attribute("path") == path)?.Attribute("profile") ?? "";

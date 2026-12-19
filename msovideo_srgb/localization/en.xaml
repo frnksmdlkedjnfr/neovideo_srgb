@@ -128,6 +128,8 @@
   <sys:String x:Key="y">y</sys:String>
   <sys:String x:Key="Guard values verified">Guard values verified</sys:String>
   <sys:String x:Key="Guard values reapplied">Guard values reapplied</sys:String>
+  <sys:String x:Key="Finish typing the number">Finish typing the number</sys:String>
+  <sys:String x:Key="VCP guard paused in HDR">VCP guard paused in HDR</sys:String>
   <sys:String x:Key="Guard recovery failed">Guard recovery failed</sys:String>
   <sys:String x:Key="Clamp">Clamp</sys:String>
   <sys:String x:Key="Use EDID/ICC">Use EDID/ICC</sys:String>

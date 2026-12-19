@@ -1,3 +1,7 @@
+# neovideo_srgb v1.0.6
+
+修正一些 bug。
+
 # neovideo_srgb v1.0.4
 
 项目改名为 neovideo_srgb（窗口标题、托盘提示、关于页面及仓库链接），源码迁至 frnksmdlkedjnfr/neovideo_srgb。程序文件名、配置目录与生成的配置文件名保持不变，已有设置和校色关联无需迁移。
