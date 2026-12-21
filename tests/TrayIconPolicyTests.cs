@@ -35,10 +35,24 @@ public class TrayIconPolicyTests
     }
 
     [Fact]
-    public void PromotesOnlyWhenTheUserHasNotPlacedTheIcon()
+    public void PromotesOnFirstRun()
     {
-        Assert.True(TrayIconPolicy.ShouldPromote(null));
-        Assert.False(TrayIconPolicy.ShouldPromote(0));
-        Assert.False(TrayIconPolicy.ShouldPromote(1));
+        Assert.True(TrayIconPolicy.ShouldPromote(Exe, null, null));
+        Assert.True(TrayIconPolicy.ShouldPromote(Exe, "", null));
+    }
+
+    [Fact]
+    public void LeavesAnIconItAlreadyPromoted()
+    {
+        Assert.False(TrayIconPolicy.ShouldPromote(Exe, Exe.ToUpperInvariant(), 1));
+    }
+
+    [Fact]
+    public void NewFolderFollowsWhatTheUserDidWithThePreviousIcon()
+    {
+        const string previous = @"C:\Applications\neovideo_srgb\v1.0.6\yesvideo_srgb.exe";
+        Assert.False(TrayIconPolicy.ShouldPromote(Exe, previous, 0));
+        Assert.True(TrayIconPolicy.ShouldPromote(Exe, previous, 1));
+        Assert.True(TrayIconPolicy.ShouldPromote(Exe, previous, null));
     }
 }

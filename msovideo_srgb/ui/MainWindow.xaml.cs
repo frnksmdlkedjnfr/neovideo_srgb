@@ -379,40 +379,44 @@ namespace msovideo_srgb
             var promote = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
             promote.Tick += delegate
             {
-                bool? promoted = PromoteTrayIcon();
-                if (promoted == true)
-                {
-                    // Re-add the icon so Explorer places it with the new setting.
-                    notifyIcon.Visible = false;
-                    notifyIcon.Visible = true;
-                }
-                if (promoted != null || ++attempts >= 4) promote.Stop();
+                // Explorer applies IsPromoted as soon as it changes.
+                if (PromoteTrayIcon() != null || ++attempts >= 4) promote.Stop();
             };
             promote.Start();
         }
 
-        // true: promoted now; false: the user already placed it (or no entry support);
-        // null: Explorer has not created the entry yet.
+        // true: promoted now; false: nothing to do; null: Explorer has not created the
+        // icon's entry yet.
         private static bool? PromoteTrayIcon()
         {
             try
             {
                 string exePath = System.Windows.Forms.Application.ExecutablePath;
+                string handled = Config.TrayIconPath;
+                if (TrayIconPolicy.SameExecutable(handled, exePath)) return false;
                 using (var root = Registry.CurrentUser.OpenSubKey(TrayIconPolicy.SettingsKey))
                 {
                     if (root == null) return false;
+                    string current = null;
+                    object previousIsPromoted = null;
                     foreach (var name in root.GetSubKeyNames())
                     {
-                        using (var key = root.OpenSubKey(name, true))
+                        using (var key = root.OpenSubKey(name))
                         {
-                            if (key == null || !TrayIconPolicy.SameExecutable(key.GetValue("ExecutablePath") as string, exePath)) continue;
-                            if (!TrayIconPolicy.ShouldPromote(key.GetValue("IsPromoted"))) return false;
-                            key.SetValue("IsPromoted", 1, RegistryValueKind.DWord);
-                            return true;
+                            string path = key?.GetValue("ExecutablePath") as string;
+                            if (TrayIconPolicy.SameExecutable(path, exePath)) current = name;
+                            else if (TrayIconPolicy.SameExecutable(path, handled)) previousIsPromoted = key.GetValue("IsPromoted");
                         }
                     }
+                    if (current == null) return null;
+                    bool promote = TrayIconPolicy.ShouldPromote(exePath, handled, previousIsPromoted);
+                    if (promote)
+                        using (var key = root.OpenSubKey(current, true))
+                            key?.SetValue("IsPromoted", 1, RegistryValueKind.DWord);
+                    Config.TrayIconPath = exePath;
+                    Config.SafeSave();
+                    return promote;
                 }
-                return null;
             }
             catch (Exception e)
             {
@@ -466,7 +470,9 @@ namespace msovideo_srgb
 
         private void ReapplyMonitorSettings()
         {
-            _viewModel.ReapplyEverything();
+            // The tray item stays usable while the modal Advanced window is open.
+            bool advancedOpen = _advancedWindow != null && _advancedWindow.DialogResult == null;
+            _viewModel.ReapplyEverything(refreshDisplays: !advancedOpen);
         }
     }
 }

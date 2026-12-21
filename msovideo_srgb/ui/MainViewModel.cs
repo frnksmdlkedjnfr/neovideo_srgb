@@ -374,10 +374,15 @@ namespace msovideo_srgb
         // again with a forced profile reload: SDR calibration (target, white point, gamma,
         // luminance), the Windows HDR profile or HDR-match-SDR profile, and every guarded
         // VCP value. Unguarded VCP rows are only readings and are never written.
-        public void ReapplyEverything()
+        // refreshDisplays is false while an Advanced window is open: re-reading the displays
+        // rebuilds the monitor list and would close that window and drop its edits.
+        public void ReapplyEverything(bool refreshDisplays = true)
         {
-            UpdateMonitors(false);
-            RemoveWrongProfileAssociations();
+            if (refreshDisplays)
+            {
+                UpdateMonitors(false);
+                RemoveWrongProfileAssociations();
+            }
             ReapplyAll();
             ScheduleHardwareGuard(ManualGuardDelays);
         }

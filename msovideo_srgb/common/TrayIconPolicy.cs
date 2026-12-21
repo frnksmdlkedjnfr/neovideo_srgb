@@ -21,8 +21,17 @@ namespace msovideo_srgb
             return exePath.EndsWith(registered.Substring(close + 1), StringComparison.OrdinalIgnoreCase);
         }
 
-        // Promote only an icon the user has never placed: a present IsPromoted (0 after
-        // hiding it in Settings, 1 after showing it) is the user's choice and is kept.
-        public static bool ShouldPromote(object isPromoted) => isPromoted == null;
+        // Explorer writes IsPromoted = 0 for every new icon, so the value cannot tell a
+        // default from the user's choice. Instead the app records the executable it
+        // promoted (handledPath) and promotes each install folder once:
+        // - same folder as last time: leave it, the user may have hidden it since;
+        // - a new folder whose predecessor the user hid (its IsPromoted is 0): keep hidden;
+        // - otherwise (first run, or the previous icon is still shown or gone): promote.
+        public static bool ShouldPromote(string exePath, string handledPath, object previousIsPromoted)
+        {
+            if (string.IsNullOrEmpty(handledPath)) return true;
+            if (string.Equals(handledPath, exePath, System.StringComparison.OrdinalIgnoreCase)) return false;
+            return !(previousIsPromoted is int value && value == 0);
+        }
     }
 }

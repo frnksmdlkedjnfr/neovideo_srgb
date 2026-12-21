@@ -83,6 +83,12 @@ namespace msovideo_srgb
             get => (string)config.Attribute("language") ?? "auto";
             set => config.SetAttributeValue("language", value);
         }
+        // The executable whose tray icon was last shown on the taskbar (see TrayIconPolicy).
+        public static string TrayIconPath
+        {
+            get => (string)config.Attribute("tray_icon_path");
+            set => config.SetAttributeValue("tray_icon_path", value);
+        }
         public static void Save()
         {
             config.Save(_configPath);
