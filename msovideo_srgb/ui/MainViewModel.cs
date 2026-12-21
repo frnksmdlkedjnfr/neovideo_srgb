@@ -143,15 +143,19 @@ namespace msovideo_srgb
         }
         private bool hardwareStarted;
         private CancellationTokenSource hardwareGuardCancellation;
-        private void ScheduleHardwareGuard()
+        // After a display event: a bounded recovery burst, not polling. Monitors may take
+        // several seconds to reconnect.
+        private static readonly int[] EventGuardDelays = { 2000, 4000, 8000, 16000 };
+        // Manual Reapply: write at once, then once more in case the monitor was still waking.
+        private static readonly int[] ManualGuardDelays = { 0, 2000 };
+        private void ScheduleHardwareGuard(int[] delays = null)
         {
             hardwareGuardCancellation?.Cancel();
             var source = hardwareGuardCancellation = new CancellationTokenSource();
             var monitors = Monitors.ToArray();
             Task.Run(async () =>
             {
-                // A bounded recovery burst, not polling. Monitors may take several seconds to reconnect.
-                foreach (int delay in new[] { 2000, 4000, 8000, 16000 })
+                foreach (int delay in delays ?? EventGuardDelays)
                 {
                     try
                     {
@@ -365,9 +369,21 @@ namespace msovideo_srgb
             Task.Run(OnExceptionsChangedInvoke);
         }
 
-        public void ReapplyAll(bool checkHardware = false)
+        // Reapply button and tray item. Re-read the displays so a missed HDR or reconnect
+        // event cannot leave stale state, reload every saved setting and push all of it
+        // again with a forced profile reload: SDR calibration (target, white point, gamma,
+        // luminance), the Windows HDR profile or HDR-match-SDR profile, and every guarded
+        // VCP value. Unguarded VCP rows are only readings and are never written.
+        public void ReapplyEverything()
         {
-            if (checkHardware) ScheduleHardwareGuard();
+            UpdateMonitors(false);
+            RemoveWrongProfileAssociations();
+            ReapplyAll();
+            ScheduleHardwareGuard(ManualGuardDelays);
+        }
+
+        public void ReapplyAll()
+        {
             try
             {
                 foreach (var monitor in Monitors)

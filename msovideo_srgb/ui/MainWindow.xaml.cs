@@ -372,6 +372,53 @@ namespace msovideo_srgb
             notifyIcon.ContextMenu = _contextMenu;
 
             Closed += delegate { notifyIcon.Dispose(); };
+
+            // Explorer creates the icon's settings entry only after the icon is added, so look
+            // for it shortly after start and retry a few times.
+            int attempts = 0;
+            var promote = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+            promote.Tick += delegate
+            {
+                bool? promoted = PromoteTrayIcon();
+                if (promoted == true)
+                {
+                    // Re-add the icon so Explorer places it with the new setting.
+                    notifyIcon.Visible = false;
+                    notifyIcon.Visible = true;
+                }
+                if (promoted != null || ++attempts >= 4) promote.Stop();
+            };
+            promote.Start();
+        }
+
+        // true: promoted now; false: the user already placed it (or no entry support);
+        // null: Explorer has not created the entry yet.
+        private static bool? PromoteTrayIcon()
+        {
+            try
+            {
+                string exePath = System.Windows.Forms.Application.ExecutablePath;
+                using (var root = Registry.CurrentUser.OpenSubKey(TrayIconPolicy.SettingsKey))
+                {
+                    if (root == null) return false;
+                    foreach (var name in root.GetSubKeyNames())
+                    {
+                        using (var key = root.OpenSubKey(name, true))
+                        {
+                            if (key == null || !TrayIconPolicy.SameExecutable(key.GetValue("ExecutablePath") as string, exePath)) continue;
+                            if (!TrayIconPolicy.ShouldPromote(key.GetValue("IsPromoted"))) return false;
+                            key.SetValue("IsPromoted", 1, RegistryValueKind.DWord);
+                            return true;
+                        }
+                    }
+                }
+                return null;
+            }
+            catch (Exception e)
+            {
+                System.Diagnostics.Trace.WriteLine(e);
+                return false;
+            }
         }
 
         private void UpdateContextMenu()
@@ -419,7 +466,7 @@ namespace msovideo_srgb
 
         private void ReapplyMonitorSettings()
         {
-            _viewModel.ReapplyAll(checkHardware: true);
+            _viewModel.ReapplyEverything();
         }
     }
 }
